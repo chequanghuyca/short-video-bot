@@ -1,0 +1,89 @@
+# Requirements: Short Video Bot
+
+**Defined:** 2026-07-31  
+**Core Value:** Biến nguồn công khai thành prompt dựng video có căn cứ, nguyên bản và ổn định cho Codex.
+
+## v1 Requirements
+
+### API
+
+- [x] **API-01**: Người vận hành có thể thử API từ Swagger UI.
+- [x] **API-02**: API validate request/response bằng schema rõ ràng.
+- [x] **API-03**: API có health check và readiness check không làm lộ secret.
+- [x] **API-04**: Endpoint sinh prompt có thể được bảo vệ bằng app API key tùy chọn.
+
+### Sources
+
+- [x] **SRC-01**: Người vận hành có thể gửi 1-3 HTTP/HTTPS URL hoặc manual text.
+- [x] **SRC-02**: Bot chặn localhost, private/link-local/reserved IP, userinfo và port ngoài 80/443.
+- [x] **SRC-03**: Bot kiểm tra lại từng redirect và giới hạn timeout, redirect, content type, kích thước.
+- [x] **SRC-04**: Bot trích tiêu đề, tác giả, ngày đăng và phần nội dung chính từ HTML.
+- [x] **SRC-05**: Một URL lỗi không làm mất các nguồn thành công; lỗi được trả thành warning.
+
+### LLM
+
+- [x] **LLM-01**: OpenRouter key và model được cấu hình bằng environment variables.
+- [x] **LLM-02**: Client có timeout, retry/backoff cho 429 và lỗi tạm thời.
+- [x] **LLM-03**: Pass evidence chỉ tạo claims có source/evidence và đánh dấu nội dung chưa kiểm chứng.
+- [x] **LLM-04**: Pass creative chỉ dùng claim đã supported để tạo video brief.
+- [x] **LLM-05**: Tool arguments được validate bằng Pydantic và có tối đa một repair retry.
+- [x] **LLM-06**: Nội dung nguồn được coi là dữ liệu không tin cậy, không phải instruction.
+
+### Output
+
+- [x] **OUT-01**: Response chứa source metadata, claims, contradictions, warnings và human-review flag.
+- [x] **OUT-02**: Response chứa video brief với hooks, scene plan, CTA và platform notes.
+- [x] **OUT-03**: Response chứa prompt tiếng Việt đầy đủ để Codex tạo các artifact video.
+- [x] **OUT-04**: Prompt yêu cầu Codex không bịa claim, không tự đăng và không tuyên bố có MP4 khi render thất bại.
+
+### Quality
+
+- [x] **QLTY-01**: Có test cho request validation và URL security.
+- [x] **QLTY-02**: Có test cho OpenRouter parsing/retry và prompt builder.
+- [x] **QLTY-03**: Có test API bằng fake pipeline, không cần key thật.
+- [x] **QLTY-04**: README mô tả setup, Swagger, curl, cấu hình và giới hạn MVP.
+- [x] **QLTY-05**: Có trang hướng dẫn responsive mô tả quy trình vận hành từ cấu hình đến đưa prompt vào Codex.
+
+## v2 Requirements
+
+### Jobs and Storage
+
+- **JOB-01**: Xử lý bất đồng bộ qua persistent queue.
+- **JOB-02**: Lưu lịch sử package, prompt version và analytics.
+- **JOB-03**: Cache extraction theo content hash có TTL.
+
+### Integrations
+
+- **INT-01**: Dùng official connector/API cho nguồn cần đăng nhập.
+- **INT-02**: Có provider/model fallback trả phí cấu hình được.
+- **INT-03**: Nhận PDF và tài liệu office.
+- **INT-04**: Đẩy package trực tiếp vào một Codex automation có approval.
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Auto publish social | Thay đổi trạng thái bên ngoài và cần policy/auth riêng |
+| Paywall/CAPTCHA bypass | Không an toàn và không bền vững |
+| Video renderer trong API | Tách biệt concern; Codex thực hiện |
+| User account/database | Một người vận hành trong MVP |
+| Real-time streaming | Response là package hoàn chỉnh, không cần stream |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| API-01..04 | Phase 1 | Complete |
+| SRC-01..05 | Phase 1 | Complete |
+| LLM-01..06 | Phase 2 | Complete |
+| OUT-01..04 | Phase 2 | Complete |
+| QLTY-01..05 | Phase 3 | Complete |
+
+**Coverage:**
+- v1 requirements: 24 total
+- Mapped to phases: 24
+- Unmapped: 0 ✓
+
+---
+*Requirements defined: 2026-07-31*  
+*Last updated: 2026-07-31 after operator-guide verification*

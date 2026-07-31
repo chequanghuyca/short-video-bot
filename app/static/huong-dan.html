@@ -1,0 +1,1215 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Hướng dẫn cài đặt và sử dụng Short Video Bot qua Swagger để tạo prompt dựng video cho Codex."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E7A35B'/%3E%3Cpath d='M25 18l24 14-24 14z' fill='%232E160B'/%3E%3C/svg%3E"
+    />
+    <title>Hướng dẫn sử dụng · Short Video Bot</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #1a110d;
+        --surface: #251914;
+        --surface-2: #33231b;
+        --line: #5a3e31;
+        --text: #fff4e6;
+        --muted: #cdb8a6;
+        --brand: #e7a35b;
+        --brand-strong: #c9783d;
+        --warning: #f2c66d;
+        --danger: #f08a78;
+        --code: #120b08;
+        --shadow: 0 20px 55px rgb(0 0 0 / 28%);
+        --radius: 18px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 12% 8%, rgb(190 107 57 / 18%), transparent 32rem),
+          radial-gradient(circle at 90% 24%, rgb(226 171 91 / 10%), transparent 28rem),
+          var(--bg);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.65;
+      }
+
+      a {
+        color: var(--brand);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
+      }
+
+      a:hover {
+        color: #ffd2a3;
+      }
+
+      code,
+      pre {
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      }
+
+      .shell {
+        width: min(1180px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        border-bottom: 1px solid rgb(231 163 91 / 20%);
+        background: rgb(26 17 13 / 88%);
+        backdrop-filter: blur(18px);
+      }
+
+      .topbar-inner {
+        display: flex;
+        min-height: 68px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--text);
+        font-weight: 760;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border-radius: 10px;
+        background: var(--brand);
+        color: #2e160b;
+        box-shadow: 0 8px 24px rgb(231 163 91 / 24%);
+      }
+
+      .top-links {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .button {
+        display: inline-flex;
+        min-height: 40px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.9rem;
+        font-weight: 680;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .button:hover {
+        border-color: var(--brand);
+        color: var(--text);
+      }
+
+      .button.primary {
+        border-color: transparent;
+        background: var(--brand);
+        color: #2e160b;
+      }
+
+      .hero {
+        padding: 72px 0 42px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 18px;
+        color: var(--brand);
+        font-size: 0.82rem;
+        font-weight: 760;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      h3 {
+        margin-top: 0;
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+      }
+
+      h1 {
+        max-width: 820px;
+        margin-bottom: 20px;
+        font-size: clamp(2.4rem, 6vw, 4.8rem);
+      }
+
+      h2 {
+        margin-bottom: 14px;
+        font-size: clamp(1.55rem, 3vw, 2.2rem);
+      }
+
+      h3 {
+        margin-bottom: 8px;
+        font-size: 1.12rem;
+      }
+
+      .lead {
+        max-width: 760px;
+        margin: 0;
+        color: var(--muted);
+        font-size: clamp(1.05rem, 2vw, 1.24rem);
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 28px;
+      }
+
+      .status-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 30px;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 11px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgb(37 25 20 / 82%);
+        color: var(--muted);
+        font-size: 0.86rem;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #8d7666;
+      }
+
+      .status-pill.ok .status-dot {
+        background: var(--brand);
+        box-shadow: 0 0 0 4px rgb(231 163 91 / 14%);
+      }
+
+      .status-pill.warn .status-dot {
+        background: var(--warning);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 250px minmax(0, 1fr);
+        gap: 42px;
+        padding: 24px 0 88px;
+      }
+
+      .toc {
+        position: sticky;
+        top: 94px;
+        align-self: start;
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: rgb(37 25 20 / 76%);
+        box-shadow: var(--shadow);
+      }
+
+      .toc-title {
+        margin-bottom: 12px;
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .toc a {
+        display: block;
+        padding: 7px 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+        text-decoration: none;
+      }
+
+      .toc a:hover {
+        color: var(--brand);
+      }
+
+      .content {
+        min-width: 0;
+      }
+
+      .section {
+        scroll-margin-top: 96px;
+        margin-bottom: 28px;
+        padding: clamp(22px, 4vw, 34px);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: linear-gradient(145deg, rgb(51 35 27 / 96%), rgb(34 23 18 / 96%));
+        box-shadow: var(--shadow);
+      }
+
+      .section-number {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        margin-bottom: 16px;
+        place-items: center;
+        border: 1px solid rgb(231 163 91 / 38%);
+        border-radius: 10px;
+        color: var(--brand);
+        font-size: 0.9rem;
+        font-weight: 800;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .steps {
+        display: grid;
+        gap: 14px;
+        margin-top: 20px;
+      }
+
+      .step {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 13px;
+        padding: 14px;
+        border: 1px solid rgb(90 62 49 / 85%);
+        border-radius: 13px;
+        background: rgb(18 11 8 / 42%);
+      }
+
+      .step-index {
+        display: grid;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        border-radius: 9px;
+        background: rgb(231 163 91 / 13%);
+        color: var(--brand);
+        font-weight: 800;
+      }
+
+      .step p {
+        margin: 4px 0 0;
+        color: var(--muted);
+      }
+
+      .code-wrap {
+        position: relative;
+        margin: 18px 0;
+      }
+
+      pre {
+        overflow-x: auto;
+        margin: 0;
+        padding: 18px;
+        border: 1px solid #4a3025;
+        border-radius: 14px;
+        background: var(--code);
+        color: #ffe9cf;
+        font-size: 0.86rem;
+        line-height: 1.65;
+        tab-size: 2;
+      }
+
+      :not(pre) > code {
+        padding: 0.15em 0.42em;
+        border: 1px solid #5a3d30;
+        border-radius: 6px;
+        background: var(--code);
+        color: #f6c791;
+        font-size: 0.9em;
+      }
+
+      .copy-button {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        min-height: 32px;
+        padding: 5px 9px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #2b1d17;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.75rem;
+        cursor: pointer;
+      }
+
+      .copy-button:hover {
+        color: var(--brand);
+      }
+
+      .callout {
+        margin: 18px 0;
+        padding: 16px 18px;
+        border-left: 3px solid var(--brand);
+        border-radius: 4px 12px 12px 4px;
+        background: rgb(231 163 91 / 9%);
+      }
+
+      .callout.warning {
+        border-color: var(--warning);
+        background: rgb(242 198 109 / 9%);
+      }
+
+      .callout.danger {
+        border-color: var(--danger);
+        background: rgb(240 138 120 / 8%);
+      }
+
+      .callout strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 18px;
+      }
+
+      .mini-card {
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: rgb(18 11 8 / 38%);
+      }
+
+      .mini-card p {
+        margin: 7px 0 0;
+        color: var(--muted);
+      }
+
+      .field-list {
+        display: grid;
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .field-row {
+        display: grid;
+        grid-template-columns: minmax(150px, 0.42fr) 1fr;
+        gap: 14px;
+        padding: 12px 0;
+        border-bottom: 1px solid rgb(90 62 49 / 72%);
+      }
+
+      .field-row:last-child {
+        border-bottom: 0;
+      }
+
+      .field-name {
+        color: #f7c990;
+        font-family: "SFMono-Regular", Consolas, monospace;
+        font-size: 0.88rem;
+      }
+
+      .field-description {
+        color: var(--muted);
+      }
+
+      .field-key {
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .field-badge {
+        display: inline-flex;
+        align-items: center;
+        min-height: 23px;
+        padding: 2px 8px;
+        border: 1px solid rgb(231 163 91 / 32%);
+        border-radius: 999px;
+        background: rgb(231 163 91 / 10%);
+        color: var(--brand);
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .field-badge.source {
+        border-color: rgb(242 198 109 / 36%);
+        background: rgb(242 198 109 / 10%);
+        color: var(--warning);
+      }
+
+      .field-description p {
+        margin: 0;
+      }
+
+      .field-description p + p {
+        margin-top: 8px;
+      }
+
+      .field-description strong {
+        color: var(--text);
+      }
+
+      .field-when {
+        padding-left: 11px;
+        border-left: 2px solid rgb(231 163 91 / 38%);
+      }
+
+      table {
+        width: 100%;
+        margin-top: 18px;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+
+      th,
+      td {
+        padding: 12px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--text);
+        font-size: 0.78rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      td {
+        color: var(--muted);
+      }
+
+      footer {
+        padding: 24px 0 52px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        text-align: center;
+      }
+
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .toc {
+          position: static;
+        }
+
+        .grid-2 {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 620px) {
+        .shell {
+          width: min(100% - 20px, 1180px);
+        }
+
+        .topbar-inner {
+          min-height: 60px;
+        }
+
+        .brand span:last-child {
+          display: none;
+        }
+
+        .top-links .button:first-child {
+          display: none;
+        }
+
+        .hero {
+          padding-top: 50px;
+        }
+
+        .section {
+          padding: 20px;
+        }
+
+        .field-row {
+          grid-template-columns: 1fr;
+          gap: 4px;
+        }
+
+        table {
+          display: block;
+          overflow-x: auto;
+          white-space: nowrap;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <a class="brand" href="#top" aria-label="Về đầu trang">
+          <span class="brand-mark" aria-hidden="true">▶</span>
+          <span>Short Video Bot</span>
+        </a>
+        <nav class="top-links" aria-label="Liên kết nhanh">
+          <a class="button" href="/health">Health</a>
+          <a class="button primary" href="/docs">Mở Swagger</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero shell">
+        <div class="eyebrow">Hướng dẫn vận hành · MVP 0.1</div>
+        <h1>Từ đường link đến prompt dựng video cho Codex.</h1>
+        <p class="lead">
+          Tài liệu này hướng dẫn toàn bộ quy trình: chạy server, cấu hình OpenRouter, gửi nguồn
+          qua Swagger, kiểm tra evidence và sử dụng <code>codex_prompt</code> để dựng video.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#bat-dau">Bắt đầu cài đặt</a>
+          <a class="button" href="#swagger">Gửi request đầu tiên</a>
+        </div>
+        <div class="status-row" aria-label="Trạng thái dịch vụ">
+          <span class="status-pill" id="health-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Đang kiểm tra API…</span>
+          </span>
+          <span class="status-pill" id="ready-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Đang kiểm tra OpenRouter…</span>
+          </span>
+        </div>
+      </section>
+
+      <div class="shell layout">
+        <aside class="toc" aria-label="Mục lục">
+          <div class="toc-title">Trong hướng dẫn này</div>
+          <a href="#tong-quan">1. Bot làm gì?</a>
+          <a href="#bat-dau">2. Cài đặt và chạy</a>
+          <a href="#cau-hinh">3. Cấu hình .env</a>
+          <a href="#swagger">4. Dùng Swagger</a>
+          <a href="#request">5. Field và request mẫu</a>
+          <a href="#response">6. Đọc kết quả</a>
+          <a href="#codex">7. Đưa prompt vào Codex</a>
+          <a href="#loi">8. Xử lý lỗi</a>
+          <a href="#an-toan">9. An toàn nội dung</a>
+        </aside>
+
+        <article class="content">
+          <section class="section" id="tong-quan">
+            <div class="section-number">01</div>
+            <h2>Bot làm gì?</h2>
+            <p class="muted">
+              Bot nhận tối đa ba URL công khai hoặc một đoạn văn bản, trích nội dung chính, tạo
+              evidence package và video brief bằng Nemotron, sau đó trả prompt sản xuất cho Codex.
+            </p>
+            <div class="grid-2">
+              <div class="mini-card">
+                <h3>Bot có làm</h3>
+                <p>Trích nguồn, đối chiếu claim, tạo hook, scene plan và prompt có guardrail.</p>
+              </div>
+              <div class="mini-card">
+                <h3>Bot không làm</h3>
+                <p>Không vượt paywall, không tự render MP4 và không tự đăng lên mạng xã hội.</p>
+              </div>
+            </div>
+            <div class="callout warning">
+              <strong>Luôn có bước duyệt của con người.</strong>
+              Model hỗ trợ tổng hợp, không phải nguồn xác minh độc lập. Nội dung nhạy cảm cần được
+              kiểm tra trước khi đưa vào Codex hoặc xuất bản.
+            </div>
+          </section>
+
+          <section class="section" id="bat-dau">
+            <div class="section-number">02</div>
+            <h2>Cài đặt và chạy server</h2>
+            <p class="muted">
+              Cách ổn định nhất là gọi Uvicorn bằng chính Python trong virtual environment. Bạn
+              không bắt buộc phải activate môi trường.
+            </p>
+            <div class="code-wrap">
+              <button class="copy-button" data-copy="run-server">Sao chép</button>
+              <pre id="run-server"><code>cd /Volumes/SSD/short-video-bot
+.venv/bin/python -m uvicorn app.main:app --reload</code></pre>
+            </div>
+            <div class="callout">
+              <strong>Nếu muốn activate virtual environment</strong>
+              Dùng <code>source .venv/bin/activate</code>. Không chạy trực tiếp
+              <code>.venv/bin/activate</code> vì đây là script cần được nạp vào shell hiện tại.
+            </div>
+            <div class="steps">
+              <div class="step">
+                <div class="step-index">1</div>
+                <div><h3>Chạy lệnh trên</h3><p>Giữ terminal mở trong suốt thời gian sử dụng.</p></div>
+              </div>
+              <div class="step">
+                <div class="step-index">2</div>
+                <div>
+                  <h3>Kiểm tra health</h3>
+                  <p>Mở <a href="/health">/health</a>; kết quả bình thường có status <code>ok</code>.</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-index">3</div>
+                <div>
+                  <h3>Kiểm tra readiness</h3>
+                  <p>Mở <a href="/ready">/ready</a>; status <code>ready</code> nghĩa là key đã được nhận.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" id="cau-hinh">
+            <div class="section-number">03</div>
+            <h2>Cấu hình <code>.env</code></h2>
+            <p class="muted">
+              File nằm tại thư mục gốc dự án. Không gửi file này cho người khác và không commit vào
+              Git. Các biến quan trọng nhất:
+            </p>
+            <div class="code-wrap">
+              <button class="copy-button" data-copy="env-example">Sao chép</button>
+              <pre id="env-example"><code>OPENROUTER_API_KEY=your-real-openrouter-key
+OPENROUTER_MODEL=nvidia/nemotron-3-ultra-550b-a55b:free
+
+# Tuỳ chọn: bảo vệ endpoint generate
+APP_API_KEY=your-private-app-key</code></pre>
+            </div>
+            <div class="field-list">
+              <div class="field-row">
+                <div class="field-name">OPENROUTER_API_KEY</div>
+                <div class="field-description">Bắt buộc để gọi Nemotron qua OpenRouter.</div>
+              </div>
+              <div class="field-row">
+                <div class="field-name">OPENROUTER_MODEL</div>
+                <div class="field-description">Model mặc định; có thể đổi mà không sửa code.</div>
+              </div>
+              <div class="field-row">
+                <div class="field-name">APP_API_KEY</div>
+                <div class="field-description">
+                  Nếu có giá trị, Swagger phải gửi cùng giá trị qua header <code>X-API-Key</code>.
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-name">MAX_TOTAL_SOURCE_CHARS</div>
+                <div class="field-description">Giới hạn tổng văn bản đưa vào model cho mỗi request.</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" id="swagger">
+            <div class="section-number">04</div>
+            <h2>Gửi request bằng Swagger</h2>
+            <p class="muted">
+              Swagger là giao diện thuận tiện nhất để vận hành MVP. Mở
+              <a href="/docs">/docs</a>, sau đó làm lần lượt:
+            </p>
+            <div class="steps">
+              <div class="step">
+                <div class="step-index">1</div>
+                <div>
+                  <h3>Authorize nếu cần</h3>
+                  <p>
+                    Nếu <code>APP_API_KEY</code> có giá trị, nhấn <strong>Authorize</strong> và nhập
+                    key. Nếu để trống APP_API_KEY thì bỏ qua bước này.
+                  </p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-index">2</div>
+                <div>
+                  <h3>Mở Prompt Packages</h3>
+                  <p>Chọn <code>POST /v1/prompt-packages</code> rồi nhấn <strong>Try it out</strong>.</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-index">3</div>
+                <div>
+                  <h3>Nhập JSON</h3>
+                  <p>Dùng mẫu URL hoặc manual text ở phần tiếp theo và nhấn <strong>Execute</strong>.</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-index">4</div>
+                <div>
+                  <h3>Chờ model xử lý</h3>
+                  <p>Free endpoint có thể cần một đến vài phút. Không bấm Execute liên tục.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" id="request">
+            <div class="section-number">05</div>
+            <h2>Ý nghĩa field và request mẫu</h2>
+            <p class="muted">
+              JSON gửi vào <code>POST /v1/prompt-packages</code> gồm hai nhóm: nguồn để phân tích
+              và tuỳ chọn định hướng video. Nếu chưa biết cấu hình một field tuỳ chọn, hãy
+              <strong>xóa cả field đó</strong> để server dùng mặc định.
+            </p>
+            <div class="callout warning">
+              <strong>“Có thể xóa” không có nghĩa là để giá trị rỗng.</strong>
+              Không dùng <code>""</code>, <code>[]</code> hoặc <code>null</code> tùy tiện. Riêng nguồn
+              đầu vào phải có ít nhất một <code>urls</code> hợp lệ hoặc một
+              <code>manual_text</code> từ 100 ký tự.
+            </div>
+            <div class="field-list request-field-list">
+              <div class="field-row">
+                <div class="field-key">
+                  <div class="field-name">urls</div>
+                  <span class="field-badge source">Nguồn</span>
+                </div>
+                <div class="field-description">
+                  <p>
+                    <strong>Là gì:</strong> Danh sách từ 1 đến 3 URL HTTP/HTTPS công khai, không
+                    trùng nhau. Bot sẽ tải và trích nội dung từ các trang này.
+                  </p>
+                  <p class="field-when">
+                    <strong>Khi nào xóa/để <code>[]</code>:</strong> Khi đã nhập
+                    <code>manual_text</code>. Không được xóa cả hai nguồn.
+                  </p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-key">
+                  <div class="field-name">manual_text</div>
+                  <span class="field-badge source">Nguồn</span>
+                </div>
+                <div class="field-description">
+                  <p>
+                    <strong>Là gì:</strong> Nội dung bài viết được dán trực tiếp, dài từ 100 đến
+                    30.000 ký tự. Dùng cho Facebook, trang cần đăng nhập, trang JavaScript hoặc đoạn
+                    tin không có URL.
+                  </p>
+                  <p class="field-when">
+                    <strong>Khi nào xóa:</strong> Khi đã có ít nhất một URL tải được. Có thể dùng
+                    cùng <code>urls</code> nếu muốn bổ sung bối cảnh; nên xóa thay vì gửi chuỗi rỗng.
+                  </p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-key">
+                  <div class="field-name">language</div>
+                  <span class="field-badge">Mặc định</span>
+                </div>
+                <div class="field-description">
+                  <p><strong>Là gì:</strong> Ngôn ngữ đầu ra. Mặc định là <code>vi-VN</code>.</p>
+                  <p class="field-when">
+                    <strong>Khi nào xóa:</strong> Khi làm video tiếng Việt. Không để chuỗi rỗng.
+                  </p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-key">
+                  <div class="field-name">platforms</div>
+                  <span class="field-badge">Mặc định</span>
+                </div>
+                <div class="field-description">
+                  <p>
+                    <strong>Là gì:</strong> Nền tảng cần tối ưu. Chỉ nhận
+                    <code>youtube_shorts</code>, <code>facebook_reels</code> và <code>tiktok</code>;
+                    mỗi giá trị chỉ xuất hiện một lần.
+                  </p>
+                  <p class="field-when">
+                    <strong>Khi nào xóa:</strong> Khi muốn dùng cả ba nền tảng mặc định. Nếu chỉ
+                    đăng một nơi, giữ đúng một giá trị; không dùng mảng rỗng.
+                  </p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-key">
+                  <div class="field-name">duration_seconds</div>
+                  <span class="field-badge">Mặc định 75</span>
+                </div>
+                <div class="field-description">
+                  <p><strong>Là gì:</strong> Thời lượng mục tiêu, từ 30 đến 180 giây.</p>
+                  <p class="field-when">
+                    <strong>Khi nào xóa:</strong> Khi chấp nhận mặc định 75 giây. Phải là số nguyên,
+                    không dùng chuỗi hoặc <code>null</code>.
+                  </p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-key">
+                  <div class="field-name">audience</div>
+                  <span class="field-badge">Mặc định</span>
+                </div>
+                <div class="field-description">
+                  <p>
+                    <strong>Là gì:</strong> Chân dung người xem để model chọn cách giải thích và ví
+                    dụ. Mặc định: người Việt Nam từ 18 đến 35 tuổi.
+                  </p>
+                  <p class="field-when">
+                    <strong>Khi nào xóa:</strong> Khi nhóm mặc định đã phù hợp. Nếu nhập, cần mô tả
+                    ít nhất 3 ký tự; không để trống.
+                  </p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-key">
+                  <div class="field-name">tone</div>
+                  <span class="field-badge">Mặc định</span>
+                </div>
+                <div class="field-description">
+                  <p>
+                    <strong>Là gì:</strong> Giọng điệu nội dung, ví dụ nhanh, điềm tĩnh, hài hước
+                    hoặc phân tích. Mặc định: nhanh, dễ hiểu, đáng tin cậy.
+                  </p>
+                  <p class="field-when">
+                    <strong>Khi nào xóa:</strong> Khi tone mặc định phù hợp. Nếu nhập, cần ít nhất 3
+                    ký tự; không để trống.
+                  </p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-key">
+                  <div class="field-name">content_angle</div>
+                  <span class="field-badge">Tuỳ chọn</span>
+                </div>
+                <div class="field-description">
+                  <p>
+                    <strong>Là gì:</strong> Góc khai thác mong muốn, tối đa 500 ký tự; ví dụ phân
+                    tích tác động thực tế thay vì chỉ tóm tắt tin.
+                  </p>
+                  <p class="field-when">
+                    <strong>Khi nào xóa:</strong> Khi muốn model tự chọn góc phù hợp. Field này cũng
+                    nhận <code>null</code>, nhưng xóa field sẽ gọn hơn.
+                  </p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-key">
+                  <div class="field-name">brand.channel_name</div>
+                  <span class="field-badge">Mặc định</span>
+                </div>
+                <div class="field-description">
+                  <p><strong>Là gì:</strong> Tên kênh xuất hiện trong brief; mặc định là “Kênh video”.</p>
+                  <p class="field-when">
+                    <strong>Khi nào xóa:</strong> Khi chưa chốt tên kênh. Có thể xóa riêng field này
+                    hoặc xóa toàn bộ object <code>brand</code>.
+                  </p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-key">
+                  <div class="field-name">brand.primary_color</div>
+                  <span class="field-badge">Mặc định</span>
+                </div>
+                <div class="field-description">
+                  <p>
+                    <strong>Là gì:</strong> Màu nhận diện dạng HEX đủ 6 ký tự, ví dụ
+                    <code>#FFD54A</code>. Đây là màu của video được yêu cầu trong prompt, không phải
+                    màu trang hướng dẫn.
+                  </p>
+                  <p class="field-when">
+                    <strong>Khi nào xóa:</strong> Khi dùng màu vàng mặc định
+                    <code>#FFD54A</code>. Không dùng tên màu hoặc mã HEX rút gọn.
+                  </p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-key">
+                  <div class="field-name">brand.voice_style</div>
+                  <span class="field-badge">Mặc định</span>
+                </div>
+                <div class="field-description">
+                  <p>
+                    <strong>Là gì:</strong> Phong cách lời dẫn/voice-over của kênh. Mặc định: rõ
+                    ràng, tự nhiên, đáng tin cậy.
+                  </p>
+                  <p class="field-when">
+                    <strong>Khi nào xóa:</strong> Khi dùng phong cách mặc định. Có thể xóa riêng
+                    field này hoặc xóa toàn bộ <code>brand</code>.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <h3 style="margin-top: 30px">Phân tích đường link công khai</h3>
+            <div class="code-wrap">
+              <button class="copy-button" data-copy="url-request">Sao chép</button>
+              <pre id="url-request"><code>{
+  "urls": [
+    "https://example.com/public-article"
+  ],
+  "language": "vi-VN",
+  "platforms": [
+    "youtube_shorts",
+    "facebook_reels",
+    "tiktok"
+  ],
+  "duration_seconds": 75,
+  "audience": "Người Việt Nam từ 18 đến 35 tuổi",
+  "tone": "Nhanh, dễ hiểu, đáng tin cậy",
+  "content_angle": "Giải thích tác động thực tế thay vì chỉ đọc lại tin",
+  "brand": {
+    "channel_name": "Góc Nhìn Nhanh",
+    "primary_color": "#FFD54A",
+    "voice_style": "Tự nhiên, rõ ràng, không cường điệu"
+  }
+}</code></pre>
+            </div>
+
+            <h3>Dùng văn bản thủ công</h3>
+            <p class="muted">
+              Dùng khi Facebook hoặc website cần đăng nhập, bị chặn crawler hay render hoàn toàn bằng
+              JavaScript. <code>manual_text</code> cần tối thiểu 100 ký tự.
+            </p>
+            <div class="code-wrap">
+              <button class="copy-button" data-copy="manual-request">Sao chép</button>
+              <pre id="manual-request"><code>{
+  "urls": [],
+  "manual_text": "Dán nội dung nguồn tại đây. Giữ đầy đủ bối cảnh, số liệu, ngày tháng và tên nguồn. Nội dung cần dài tối thiểu 100 ký tự để hệ thống phân tích.",
+  "duration_seconds": 75,
+  "audience": "Người xem Việt Nam",
+  "tone": "Rõ ràng, có chiều sâu nhưng dễ hiểu"
+}</code></pre>
+            </div>
+            <div class="callout warning">
+              <strong>Không cố vượt đăng nhập hoặc CAPTCHA.</strong>
+              Chỉ dán nội dung bạn có quyền sử dụng. Không đưa dữ liệu riêng tư, khuôn mặt hoặc giọng
+              nói cá nhân vào free endpoint.
+            </div>
+          </section>
+
+          <section class="section" id="response">
+            <div class="section-number">06</div>
+            <h2>Đọc kết quả</h2>
+            <p class="muted">Response thành công có HTTP <code>201</code> và các field chính:</p>
+            <div class="field-list">
+              <div class="field-row">
+                <div class="field-name">sources</div>
+                <div class="field-description">Nguồn đã tải, metadata, hash và excerpt để audit.</div>
+              </div>
+              <div class="field-row">
+                <div class="field-name">claims</div>
+                <div class="field-description">
+                  Dữ kiện, trạng thái supported/contradicted/unverified và evidence tương ứng.
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-name">warnings</div>
+                <div class="field-description">Nguồn lỗi, claim bị loại hoặc điều chỉnh của pipeline.</div>
+              </div>
+              <div class="field-row">
+                <div class="field-name">requires_human_review</div>
+                <div class="field-description">
+                  Nếu <code>true</code>, không xuất bản trước khi kiểm tra thủ công.
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-name">video_brief</div>
+                <div class="field-description">Ba hook, hook đã chọn, scenes, CTA và platform notes.</div>
+              </div>
+              <div class="field-row">
+                <div class="field-name">codex_prompt</div>
+                <div class="field-description">Prompt hoàn chỉnh cần copy sang Codex.</div>
+              </div>
+              <div class="field-row">
+                <div class="field-name">usage</div>
+                <div class="field-description">Token và cost do OpenRouter trả về.</div>
+              </div>
+            </div>
+            <div class="callout">
+              <strong>Trước khi dùng prompt</strong>
+              Đọc <code>warnings</code>, kiểm tra claim quan trọng có evidence hợp lý và xác nhận
+              <code>requires_human_review</code> là false.
+            </div>
+          </section>
+
+          <section class="section" id="codex">
+            <div class="section-number">07</div>
+            <h2>Đưa prompt vào Codex</h2>
+            <div class="steps">
+              <div class="step">
+                <div class="step-index">1</div>
+                <div><h3>Copy đúng field</h3><p>Copy toàn bộ giá trị của <code>codex_prompt</code>.</p></div>
+              </div>
+              <div class="step">
+                <div class="step-index">2</div>
+                <div>
+                  <h3>Mở workspace sản xuất</h3>
+                  <p>Đảm bảo Codex có quyền ghi file và máy có FFmpeg nếu muốn render MP4.</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-index">3</div>
+                <div>
+                  <h3>Dán prompt và chạy</h3>
+                  <p>Codex sẽ tạo script, storyboard, subtitle, sources, platform copy và video.</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-index">4</div>
+                <div>
+                  <h3>Duyệt artifact</h3>
+                  <p>Kiểm tra <code>qa-report.md</code> và xem toàn bộ video trước khi đăng.</p>
+                </div>
+              </div>
+            </div>
+            <div class="callout danger">
+              <strong>Bot không tự đăng video.</strong>
+              Việc đăng lên TikTok, Facebook hoặc YouTube luôn là hành động riêng cần người vận hành
+              duyệt nội dung, bản quyền, nhãn AI và chính sách nền tảng.
+            </div>
+          </section>
+
+          <section class="section" id="loi">
+            <div class="section-number">08</div>
+            <h2>Xử lý lỗi thường gặp</h2>
+            <table>
+              <thead>
+                <tr><th>Mã</th><th>Nguyên nhân thường gặp</th><th>Cách xử lý</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>401</code></td>
+                  <td>Thiếu hoặc sai <code>X-API-Key</code>.</td>
+                  <td>Nhấn Authorize trong Swagger và nhập đúng APP_API_KEY.</td>
+                </tr>
+                <tr>
+                  <td><code>422</code></td>
+                  <td>Payload sai schema, URL bị chặn hoặc manual text quá ngắn.</td>
+                  <td>Đọc phần <code>detail</code> và sửa field tương ứng.</td>
+                </tr>
+                <tr>
+                  <td><code>502</code></td>
+                  <td>Không trích được evidence hoặc output model không hợp lệ.</td>
+                  <td>Kiểm tra nguồn, thử manual text hoặc thử lại sau.</td>
+                </tr>
+                <tr>
+                  <td><code>503</code></td>
+                  <td>Chưa có OpenRouter key hoặc free endpoint đang rate-limit.</td>
+                  <td>Kiểm tra <code>/ready</code>, file .env và chờ trước khi thử lại.</td>
+                </tr>
+              </tbody>
+            </table>
+            <h3 style="margin-top: 24px">Lỗi activate virtual environment</h3>
+            <div class="code-wrap">
+              <button class="copy-button" data-copy="activate-fix">Sao chép</button>
+              <pre id="activate-fix"><code># Đúng
+source .venv/bin/activate
+python -m uvicorn app.main:app --reload
+
+# Hoặc không activate
+.venv/bin/python -m uvicorn app.main:app --reload</code></pre>
+            </div>
+          </section>
+
+          <section class="section" id="an-toan">
+            <div class="section-number">09</div>
+            <h2>Checklist trước khi xuất bản</h2>
+            <div class="grid-2">
+              <div class="mini-card">
+                <h3>Dữ kiện</h3>
+                <p>Claim quan trọng có nguồn, ngày tháng đúng và không biến unverified thành sự thật.</p>
+              </div>
+              <div class="mini-card">
+                <h3>Bản quyền</h3>
+                <p>Không dùng lại ảnh, clip, nhạc hoặc giọng nói khi chưa có quyền phù hợp.</p>
+              </div>
+              <div class="mini-card">
+                <h3>Nhãn AI</h3>
+                <p>Cảnh AI mô phỏng sự kiện thật phải ghi rõ là hình ảnh minh họa bằng AI.</p>
+              </div>
+              <div class="mini-card">
+                <h3>Tính nguyên bản</h3>
+                <p>Video phải có góc giải thích hoặc phân tích, không chỉ đọc lại bài báo.</p>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <a class="button primary" href="/docs">Tạo prompt trong Swagger</a>
+              <a class="button" href="#top">Về đầu trang</a>
+            </div>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <footer>
+      <div class="shell">Short Video Bot · Hướng dẫn vận hành local · Không tự động publish</div>
+    </footer>
+
+    <script>
+      async function updateStatus(path, elementId, readyLabel) {
+        const element = document.getElementById(elementId);
+        try {
+          const response = await fetch(path, { headers: { Accept: "application/json" } });
+          const data = await response.json();
+          if (response.ok) {
+            element.classList.add("ok");
+            element.querySelector("span:last-child").textContent = readyLabel;
+          } else {
+            element.classList.add("warn");
+            element.querySelector("span:last-child").textContent =
+              data?.detail?.status === "not_ready" ? "OpenRouter chưa sẵn sàng" : `HTTP ${response.status}`;
+          }
+        } catch (_) {
+          element.classList.add("warn");
+          element.querySelector("span:last-child").textContent = "Không kết nối được";
+        }
+      }
+
+      document.querySelectorAll("[data-copy]").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const target = document.getElementById(button.dataset.copy);
+          try {
+            await navigator.clipboard.writeText(target.innerText.trim());
+            const oldText = button.textContent;
+            button.textContent = "Đã sao chép";
+            setTimeout(() => {
+              button.textContent = oldText;
+            }, 1400);
+          } catch (_) {
+            button.textContent = "Không thể sao chép";
+          }
+        });
+      });
+
+      updateStatus("/health", "health-status", "API đang hoạt động");
+      updateStatus("/ready", "ready-status", "OpenRouter đã sẵn sàng");
+    </script>
+  </body>
+</html>

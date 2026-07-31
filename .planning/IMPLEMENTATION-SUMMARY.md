@@ -1,0 +1,94 @@
+# Implementation Summary — Short Video Bot MVP
+
+**Completed:** 2026-07-31  
+**Location:** `/Volumes/SSD/short-video-bot`  
+**Git:** Không khởi tạo, không commit, không push.
+
+## Files Changed
+
+### Application
+
+- `app/main.py`: app factory, lifespan, middleware, exception mapping.
+- `app/api.py`: health, readiness, static operator guide và Swagger-authenticated generate endpoint.
+- `app/static/huong-dan.html`: hướng dẫn vận hành self-contained, responsive, có trạng thái dịch vụ và nút sao chép.
+- `app/config.py`: environment settings và secret handling.
+- `app/models.py`: request, evidence, brief và response schemas.
+- `app/services/fetcher.py`: bounded HTTP fetch và SSRF checks.
+- `app/services/extractor.py`: HTML metadata/main-content extraction.
+- `app/services/openrouter.py`: OpenRouter function calling, retry và validation.
+- `app/services/pipeline.py`: source → evidence → brief → prompt orchestration.
+- `app/services/prompt_builder.py`: deterministic Vietnamese Codex prompt.
+
+### Project and Operations
+
+- `pyproject.toml`: dependencies, Ruff/Pytest config và đóng gói static HTML.
+- `.env.example`: documented configuration without secrets.
+- `.gitignore`: excludes `.env`, venv, cache và generated outputs.
+- `README.md`: setup, Swagger, curl, config, security và production caveats.
+- `.planning/*`: project scope, requirements, roadmap, state và handoff.
+
+### Tests
+
+- `tests/test_models.py`: request/claim validation.
+- `tests/test_fetcher.py`: URL security, redirect, size và extraction.
+- `tests/test_openrouter.py`: tool parsing và repair retry.
+- `tests/test_prompt_builder.py`: Codex guardrails/deliverables.
+- `tests/test_pipeline.py`: full mocked two-pass pipeline.
+- `tests/test_api.py`: health, docs, operator guide, auth và generate response.
+
+## Screens / API Surfaces
+
+- Swagger UI: `/docs`.
+- ReDoc: `/redoc`.
+- OpenAPI JSON: `/openapi.json`.
+- Operations: `GET /health`, `GET /ready`.
+- Main feature: `POST /v1/prompt-packages`.
+- Operator guide: `/huong-dan.html`.
+
+## Behavior and Feature Changes
+
+- Một request có thể kết hợp URL công khai và manual text.
+- Partial source failure trả warning nếu còn ít nhất một nguồn hợp lệ.
+- Evidence và creative generation tách thành hai model calls.
+- Function schema bắt buộc mỗi claim có `source_ids` và `evidence`.
+- Scene chỉ giữ supported claim IDs; timing được scale về duration request.
+- Prompt yêu cầu Codex tạo MP4 cùng script/storyboard/subtitles/sources/platform copy/QA.
+- Bot không render, không publish và không vượt auth/paywall trong MVP.
+- Hướng dẫn trình bày đầy đủ luồng `.env` → chạy server → Swagger → đọc response → dùng `codex_prompt`, kèm lỗi thường gặp và checklist an toàn.
+- Phần request mô tả từng field, giới hạn hợp lệ, giá trị mặc định và trường hợp có thể xóa/bỏ qua.
+- UI hướng dẫn chuyển từ xanh lá sang bảng màu hành Thổ: nâu đất, vàng cát, cam đất và kem.
+
+## Verification Commands
+
+```bash
+.venv/bin/ruff format --check app tests
+.venv/bin/ruff check app tests
+.venv/bin/pytest -q
+.venv/bin/python -m compileall -q app tests
+```
+
+Kết quả cuối:
+
+- 20 Python files already formatted.
+- Ruff: all checks passed.
+- Pytest: 18 passed.
+- Compileall: passed.
+- Guide HTTP smoke: passed (`200`, đúng content type, anchors/links hợp lệ).
+- Browser QA: passed ở 1280x720 và 390x844; không horizontal overflow hoặc console error.
+
+## Guide Update — 2026-08-01
+
+- Screen: `/huong-dan.html`, mục “Ý nghĩa field và request mẫu”.
+- Behavior: chỉ thay đổi tài liệu/UI; contract và xử lý API không đổi.
+- Test API kiểm tra nội dung hướng dẫn field và màu chủ đạo hành Thổ.
+- Verification: Ruff/compile pass, Pytest 18 passed, schema cross-check pass.
+- Responsive QA: 1280x720 và 390x844, không tràn ngang, không lỗi console; field đổi từ 2 cột sang 1 cột trên mobile.
+- Real HTML extraction: passed.
+- Uvicorn/Swagger/OpenAPI smoke: passed.
+- Live Nemotron/OpenRouter two-pass E2E: passed.
+
+## Operational Notes
+
+- `.env` được giữ ngoài Git và permission đã đổi thành `600`.
+- Không in hoặc ghi OpenRouter secret vào log/artifact.
+- Live E2E chỉ gửi nội dung công khai của `example.com`.
