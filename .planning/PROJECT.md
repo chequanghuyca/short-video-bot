@@ -29,6 +29,8 @@ Biến các nguồn công khai thành một prompt dựng video có căn cứ, n
 - [x] Có health/readiness, lỗi rõ ràng, test tự động và tài liệu chạy local.
 - [x] Có trang hướng dẫn vận hành responsive tại `/huong-dan.html`.
 - [x] Trang hướng dẫn giải thích đầy đủ request field, giá trị mặc định và trường hợp có thể xóa.
+- [x] Prompt production v2 ép shot-level cinematic storytelling, motion continuity, voice/audio
+  quality gate và hook preview trước full render.
 
 ### Out of Scope
 
@@ -67,6 +69,8 @@ Biến các nguồn công khai thành một prompt dựng video có căn cứ, n
 | Synchronous MVP | Dễ chạy qua Swagger, chỉ tối đa ba nguồn | ✓ Implemented |
 | Hướng dẫn HTML tự chứa | Không thêm frontend framework/dependency; mở trực tiếp cùng FastAPI | ✓ Implemented |
 | Bảng màu hành Thổ | Dùng nâu đất, vàng cát, cam đất và kem; không dùng xanh lá làm màu chủ đạo | ✓ Implemented |
+| Scene là story beat, không phải slide | Codex phải tự tạo shot list, visual motif và transition logic trước khi render | ✓ Implemented |
+| Voice placeholder không phải master | Chặn `say`/eSpeak ở final và yêu cầu voice/audio QA rõ ràng | ✓ Implemented |
 
 ---
-*Last updated: 2026-08-01 after expanding request-field guidance and earth-tone UI*
+*Last updated: 2026-08-01 after cinematic prompt v2 quality upgrade*

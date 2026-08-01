@@ -25,9 +25,11 @@ class FakeFetcher:
 class FakeOpenRouter:
     def __init__(self) -> None:
         self.calls: list[str] = []
+        self.call_arguments: list[dict[str, Any]] = []
 
     async def call_validated_tool(self, **kwargs):  # type: ignore[no-untyped-def]
         self.calls.append(kwargs["tool_name"])
+        self.call_arguments.append(kwargs)
         if kwargs["tool_name"] == "submit_evidence_package":
             return ValidatedToolResult(
                 value=make_evidence(),
@@ -67,3 +69,26 @@ async def test_pipeline_generates_a_complete_package() -> None:
     assert response.claims[0].id == "claim_1"
     assert "master.mp4" in response.codex_prompt
     assert openrouter.calls == ["submit_evidence_package", "submit_video_brief"]
+    creative_system_prompt = openrouter.call_arguments[1]["messages"][0]["content"]
+    assert "không mở bằng màn hình đen" in creative_system_prompt
+    assert "Không đề xuất slide tĩnh" in creative_system_prompt
+    assert "CTA tối đa bốn giây" in creative_system_prompt
+
+
+def test_sanitize_video_brief_uses_actual_timeline_end_when_model_is_inconsistent() -> None:
+    brief = make_video_brief(duration=75).model_copy(update={"target_duration_seconds": 55})
+    request = PromptPackageRequest(
+        manual_text="Nội dung hợp lệ " * 20,
+        duration_seconds=55,
+    )
+
+    sanitized, warnings = PromptGenerationPipeline._sanitize_video_brief(
+        brief,
+        request,
+        {"claim_1"},
+    )
+
+    assert sanitized.target_duration_seconds == 55
+    assert sanitized.scenes[-1].end_seconds == 55
+    assert sanitized.scenes[-1].start_seconds < sanitized.scenes[-1].end_seconds
+    assert "đã scale scene timing" in warnings[0]

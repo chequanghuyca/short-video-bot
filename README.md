@@ -17,7 +17,9 @@ thể audit; Codex/FFmpeg xử lý bước sản xuất sau đó.
 - Trích metadata và nội dung chính bằng Trafilatura, có fallback HTML parser.
 - Hai lượt LLM: evidence extraction rồi creative video brief.
 - Forced function calling, Pydantic validation và một repair retry.
-- Prompt Codex được dựng deterministic với guardrail về claim, asset, AI disclosure và publish.
+- Prompt Codex v2 theo phong cách Cinematic Editorial Explainer, có shot-density, motion
+  continuity, voice/audio contract, hook preview và visual QA.
+- Prompt được dựng deterministic với guardrail về claim, asset, AI disclosure và publish.
 - App API key tùy chọn, health/readiness và error response có request ID.
 
 ## Yêu cầu
@@ -66,13 +68,13 @@ curl -X POST http://127.0.0.1:8000/v1/prompt-packages \
     "urls": ["https://example.com/public-article"],
     "language": "vi-VN",
     "platforms": ["youtube_shorts", "facebook_reels", "tiktok"],
-    "duration_seconds": 75,
+    "duration_seconds": 55,
     "audience": "Người Việt Nam từ 18 đến 35 tuổi",
     "tone": "Nhanh, dễ hiểu, đáng tin cậy",
     "brand": {
       "channel_name": "Góc Nhìn Nhanh",
       "primary_color": "#FFD54A",
-      "voice_style": "Tự nhiên, rõ ràng, không cường điệu"
+      "voice_style": "Giọng Việt Nam ấm, tự nhiên, kể chuyện hiện đại, không đọc đều như bản tin"
     }
   }'
 ```
@@ -84,16 +86,17 @@ Với Facebook hoặc trang không tải được, copy phần nội dung đư�
 {
   "urls": [],
   "manual_text": "Nội dung tối thiểu 100 ký tự...",
-  "duration_seconds": 75
+  "duration_seconds": 55
 }
 ```
 
 Response gồm:
 
+- `prompt_version`: phiên bản contract prompt; bản cinematic hiện tại là `2.0`.
 - `sources`: metadata, hash và excerpt.
 - `claims`: claim status, source IDs và evidence.
 - `contradictions`, `warnings`, `requires_human_review`.
-- `video_brief`: ba hook, scene plan, CTA và platform notes.
+- `video_brief`: ba hook, story-beat scene plan, CTA và platform notes.
 - `codex_prompt`: prompt sẵn để đưa vào Codex.
 - `usage`: token/cost do OpenRouter trả về.
 
@@ -134,5 +137,7 @@ Không cần key thật để chạy test; OpenRouter và HTTP source được m
   MVP.
 - LLM không phải nguồn xác minh độc lập. `requires_human_review=true` phải chặn publish ở quy
   trình vận hành bên ngoài.
+- Để sản xuất chất lượng cao, nên chạy `codex_prompt` bằng GPT-5.6 Sol với reasoning High. Prompt
+  yêu cầu voice tự nhiên; giọng hệ thống như macOS `say` chỉ phù hợp animatic, không phù hợp master.
 
 Xem phạm vi và quyết định kỹ thuật trong [`.planning/`](.planning/PROJECT.md).

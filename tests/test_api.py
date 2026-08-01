@@ -38,6 +38,9 @@ async def test_health_and_swagger_are_available_without_openrouter_key() -> None
     ):
         assert request_field in guide.text
     assert "--brand: #e7a35b" in guide.text
+    assert "Mặc định 55" in guide.text
+    assert "GPT-5.6 Sol" in guide.text
+    assert "không dựng dạng slideshow" in guide.text
     assert ready.status_code == 503
 
 
@@ -71,4 +74,5 @@ async def test_generate_returns_prompt_package() -> None:
 
     assert response.status_code == 201
     assert response.json()["id"] == "pkg_test123456"
+    assert response.json()["prompt_version"] == "2.0"
     fake_pipeline.generate.assert_awaited_once()

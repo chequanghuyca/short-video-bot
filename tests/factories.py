@@ -35,7 +35,9 @@ def make_evidence() -> EvidencePackage:
     )
 
 
-def make_video_brief(duration: int = 75) -> VideoBrief:
+def make_video_brief(duration: int = 55) -> VideoBrief:
+    hook_end = min(5.0, duration * 0.1)
+    cta_start = duration - 4.0
     hooks: list[HookCandidate] = [
         HookCandidate(text="Điều gì vừa được công bố?", score=90, reason="Trực tiếp"),
         HookCandidate(text="Một thay đổi đáng chú ý", score=80, reason="Gợi tò mò"),
@@ -51,7 +53,7 @@ def make_video_brief(duration: int = 75) -> VideoBrief:
             Scene(
                 index=1,
                 start_seconds=0,
-                end_seconds=5,
+                end_seconds=hook_end,
                 purpose="Hook",
                 voice_over="Điều gì vừa được công bố?",
                 on_screen_text="Công bố mới",
@@ -60,8 +62,8 @@ def make_video_brief(duration: int = 75) -> VideoBrief:
             ),
             Scene(
                 index=2,
-                start_seconds=5,
-                end_seconds=60,
+                start_seconds=hook_end,
+                end_seconds=cta_start,
                 purpose="Giải thích",
                 voice_over="Nguồn cho biết sản phẩm thử nghiệm được công bố trong tháng này.",
                 on_screen_text="Sản phẩm thử nghiệm",
@@ -70,8 +72,8 @@ def make_video_brief(duration: int = 75) -> VideoBrief:
             ),
             Scene(
                 index=3,
-                start_seconds=60,
-                end_seconds=75,
+                start_seconds=cta_start,
+                end_seconds=duration,
                 purpose="Kết luận",
                 voice_over="Bạn đánh giá thay đổi này thế nào?",
                 on_screen_text="Ý kiến của bạn?",

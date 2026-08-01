@@ -12,7 +12,8 @@ def test_request_requires_a_source() -> None:
 def test_request_accepts_manual_text() -> None:
     request = PromptPackageRequest(manual_text="Nội dung hợp lệ " * 20)
     assert request.manual_text is not None
-    assert request.duration_seconds == 75
+    assert request.duration_seconds == 55
+    assert "không đọc kiểu bản tin" in request.brand.voice_style
 
 
 def test_request_rejects_duplicate_urls_after_normalization() -> None:

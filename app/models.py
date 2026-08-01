@@ -39,7 +39,12 @@ class BrandOptions(StrictModel):
     channel_name: str = Field(default="Kênh video", min_length=1, max_length=100)
     primary_color: str = Field(default="#FFD54A", pattern=r"^#[0-9A-Fa-f]{6}$")
     voice_style: str = Field(
-        default="Rõ ràng, tự nhiên, đáng tin cậy", min_length=3, max_length=300
+        default=(
+            "Giọng Việt Nam ấm, tự nhiên, nhịp kể chuyện hiện đại; "
+            "nhấn vào tương phản và số liệu, không đọc kiểu bản tin đều đều"
+        ),
+        min_length=3,
+        max_length=300,
     )
 
 
@@ -56,7 +61,7 @@ class PromptPackageRequest(StrictModel):
         min_length=1,
         max_length=3,
     )
-    duration_seconds: int = Field(default=75, ge=30, le=180)
+    duration_seconds: int = Field(default=55, ge=30, le=180)
     audience: str = Field(default="Người Việt Nam từ 18 đến 35 tuổi", min_length=3, max_length=300)
     tone: str = Field(default="Nhanh, dễ hiểu, đáng tin cậy", min_length=3, max_length=300)
     content_angle: str | None = Field(default=None, max_length=500)
@@ -190,7 +195,7 @@ class PromptPackageResponse(StrictModel):
     id: str
     status: Literal["ready"] = "ready"
     schema_version: str = "1.0"
-    prompt_version: str = "1.0"
+    prompt_version: str = "2.0"
     model: str
     sources: list[SourceSummary]
     claims: list[Claim]

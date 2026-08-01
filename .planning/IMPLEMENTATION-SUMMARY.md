@@ -1,7 +1,7 @@
 # Implementation Summary — Short Video Bot MVP
 
-**Completed:** 2026-07-31  
-**Location:** `/Volumes/SSD/short-video-bot`  
+**Completed:** 2026-07-31
+**Location:** `/Volumes/SSD/short-video-bot`
 **Git:** Không khởi tạo, không commit, không push.
 
 ## Files Changed
@@ -83,6 +83,16 @@ Kết quả cuối:
 - Test API kiểm tra nội dung hướng dẫn field và màu chủ đạo hành Thổ.
 - Verification: Ruff/compile pass, Pytest 18 passed, schema cross-check pass.
 - Responsive QA: 1280x720 và 390x844, không tràn ngang, không lỗi console; field đổi từ 2 cột sang 1 cột trên mobile.
+
+## Video Production Run — 2026-08-01
+
+- Package: `pkg_af2ffc7558c5`.
+- Output: `outputs/pkg_af2ffc7558c5/` với MP4, script, storyboard, SRT, sources, platform copy và QA report.
+- Visual: 10 motion-graphic scene nguyên bản; không sử dụng media tải từ nguồn.
+- Audio: voice hệ thống `Linh` tiếng Việt, AAC stereo 48 kHz; không clone giọng.
+- Technical QA: 75 giây, 1080x1920, 30 fps, H.264/AAC, 2.250 frame, không có black frame dài.
+- Content QA: scene claim IDs hợp lệ; loại diễn đạt không có evidence; không tự động publish.
+- Chi tiết: `.planning/PRODUCTION-RUN-pkg_af2ffc7558c5.md`.
 - Real HTML extraction: passed.
 - Uvicorn/Swagger/OpenAPI smoke: passed.
 - Live Nemotron/OpenRouter two-pass E2E: passed.
@@ -92,3 +102,20 @@ Kết quả cuối:
 - `.env` được giữ ngoài Git và permission đã đổi thành `600`.
 - Không in hoặc ghi OpenRouter secret vào log/artifact.
 - Live E2E chỉ gửi nội dung công khai của `example.com`.
+
+## Cinematic Prompt v2 — 2026-08-01
+
+- `app/services/pipeline.py`: creative pass yêu cầu factual self-check, narrative arc, voice-over
+  khẩu ngữ, subject/camera motion, transition continuity và CTA tối đa bốn giây; timing sanitizer
+  dùng actual timeline end để xử lý brief không nhất quán.
+- `app/services/prompt_builder.py`: prompt production v2 theo Cinematic Editorial Explainer; tự
+  tính shot-density từ duration, bắt buộc shot schema, hook preview, visual motif, asset manifest,
+  natural-voice gate và QA theo từng nhóm.
+- `app/models.py`: thời lượng mặc định 55 giây, voice direction mặc định chi tiết hơn và
+  `prompt_version=2.0`.
+- `app/static/huong-dan.html`, `README.md`: cập nhật request mẫu, giải thích prompt v2 và cấu hình
+  Codex GPT-5.6 Sol/High khuyến nghị.
+- Tests: thêm regression cho prompt cinematic, shot-density, creative instruction và timeline
+  sanitizer; Ruff, compileall và 20 test đều pass.
+- Live OpenRouter/Nemotron smoke: pass với 4 claims, 7 scenes, prompt 17.306 ký tự;
+  `prompt_version=2.0`, cinematic contract và hook-preview gate đều đúng.

@@ -44,6 +44,21 @@
 
 **Requirements:** QLTY-01..05
 
+## Phase 4 — Cinematic production prompt v2
+
+**Status:** Complete
+
+**Goal:** Prompt đầu ra tạo video có hình ảnh, chuyển động và giọng đọc đạt chuẩn production thay
+vì slideshow có voice-over.
+
+**Deliverables:**
+- Creative-pass instruction ưu tiên narrative arc, khẩu ngữ và visual continuity.
+- Deterministic prompt v2 với shot-density, shot schema và cinematic editorial style bible.
+- Hook preview gate, asset manifest, voice/audio QA và visual-motion QA.
+- Mặc định 55 giây; tài liệu Swagger/Codex và regression tests được cập nhật.
+
+**Requirements:** OUT-05..06, QLTY-06
+
 ## Deferred
 
 - Persistent async job queue.
@@ -53,4 +68,4 @@
 - Automated Codex handoff and social publishing.
 
 ---
-*Roadmap created: 2026-07-31; MVP completed: 2026-07-31*
+*Roadmap created: 2026-07-31; prompt v2 completed: 2026-08-01*

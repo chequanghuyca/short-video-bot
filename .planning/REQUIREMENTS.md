@@ -35,6 +35,10 @@
 - [x] **OUT-02**: Response chứa video brief với hooks, scene plan, CTA và platform notes.
 - [x] **OUT-03**: Response chứa prompt tiếng Việt đầy đủ để Codex tạo các artifact video.
 - [x] **OUT-04**: Prompt yêu cầu Codex không bịa claim, không tự đăng và không tuyên bố có MP4 khi render thất bại.
+- [x] **OUT-05**: Prompt yêu cầu Codex chuyển scene thành shot-level storyboard có chủ thể,
+  camera motion, transition logic, asset rights và AI disclosure.
+- [x] **OUT-06**: Prompt yêu cầu hook preview, voice/audio quality gate và visual-motion QA trước
+  khi chấp nhận master.
 
 ### Quality
 
@@ -43,6 +47,8 @@
 - [x] **QLTY-03**: Có test API bằng fake pipeline, không cần key thật.
 - [x] **QLTY-04**: README mô tả setup, Swagger, curl, cấu hình và giới hạn MVP.
 - [x] **QLTY-05**: Có trang hướng dẫn responsive mô tả quy trình vận hành từ cấu hình đến đưa prompt vào Codex.
+- [x] **QLTY-06**: Creative pass và deterministic prompt đều chặn slideshow, hook màn hình đen,
+  CTA dài và giọng hệ thống robot ở final.
 
 ## v2 Requirements
 
@@ -78,12 +84,13 @@
 | LLM-01..06 | Phase 2 | Complete |
 | OUT-01..04 | Phase 2 | Complete |
 | QLTY-01..05 | Phase 3 | Complete |
+| OUT-05..06, QLTY-06 | Phase 4 | Complete |
 
 **Coverage:**
-- v1 requirements: 24 total
-- Mapped to phases: 24
+- v1 requirements: 27 total
+- Mapped to phases: 27
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-07-31*  
-*Last updated: 2026-07-31 after operator-guide verification*
+*Last updated: 2026-08-01 after cinematic prompt v2 verification*
