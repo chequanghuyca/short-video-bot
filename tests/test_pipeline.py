@@ -61,7 +61,7 @@ async def test_pipeline_generates_a_complete_package() -> None:
         * 3
     )
 
-    response = await pipeline.generate(request)
+    response = await pipeline.generate(request, openrouter_api_key="request-key")
 
     assert response.status == "ready"
     assert response.id.startswith("pkg_")
@@ -69,10 +69,12 @@ async def test_pipeline_generates_a_complete_package() -> None:
     assert response.claims[0].id == "claim_1"
     assert "master.mp4" in response.codex_prompt
     assert openrouter.calls == ["submit_evidence_package", "submit_video_brief"]
+    assert all(call["api_key"] == "request-key" for call in openrouter.call_arguments)
     creative_system_prompt = openrouter.call_arguments[1]["messages"][0]["content"]
     assert "không mở bằng màn hình đen" in creative_system_prompt
     assert "Không đề xuất slide tĩnh" in creative_system_prompt
     assert "CTA tối đa bốn giây" in creative_system_prompt
+    assert "source-first" in creative_system_prompt
 
 
 def test_sanitize_video_brief_uses_actual_timeline_end_when_model_is_inconsistent() -> None:
@@ -92,3 +94,52 @@ def test_sanitize_video_brief_uses_actual_timeline_end_when_model_is_inconsisten
     assert sanitized.scenes[-1].end_seconds == 55
     assert sanitized.scenes[-1].start_seconds < sanitized.scenes[-1].end_seconds
     assert "đã scale scene timing" in warnings[0]
+
+
+def test_sanitize_video_brief_removes_unknown_media_ids() -> None:
+    brief = make_video_brief()
+    scenes = [
+        scene.model_copy(update={"preferred_media_ids": ["source_1_media_1", "source_9_media_9"]})
+        for scene in brief.scenes
+    ]
+    request = PromptPackageRequest(manual_text="Nội dung hợp lệ " * 20)
+
+    sanitized, warnings = PromptGenerationPipeline._sanitize_video_brief(
+        brief.model_copy(update={"scenes": scenes}),
+        request,
+        {"claim_1"},
+        {"source_1_media_1"},
+    )
+
+    assert sanitized.scenes[0].preferred_media_ids == ["source_1_media_1"]
+    assert any("media ID không tồn tại" in warning for warning in warnings)
+
+
+def test_creative_pass_receives_source_media_inventory() -> None:
+    html = """
+    <html><head><title>Bài có người thật</title>
+    <meta property="og:image" content="https://example.com/media/people.jpg">
+    <meta property="og:image:alt" content="Hai nhân viên đang làm việc">
+    </head><body><article><p>Nội dung bài viết đủ dài để tạo source document hợp lệ cho
+    creative pass và kiểm tra media inventory được truyền vào prompt.</p></article></body></html>
+    """
+    document = ArticleExtractor(30_000).from_html(
+        "source_1",
+        "https://example.com/article",
+        html,
+    )
+    request = PromptPackageRequest(
+        manual_text="Nội dung hợp lệ " * 20,
+        visual_asset_policy="photorealistic",
+    )
+
+    messages = PromptGenerationPipeline._creative_messages(
+        request,
+        make_evidence(),
+        [document],
+    )
+
+    assert "preferred_media_ids" in messages[0]["content"]
+    assert "documentary photorealism" in messages[0]["content"]
+    assert "source_1_media_1" in messages[1]["content"]
+    assert "Hai nhân viên đang làm việc" in messages[1]["content"]

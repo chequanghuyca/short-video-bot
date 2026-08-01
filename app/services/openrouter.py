@@ -53,9 +53,9 @@ class OpenRouterClient:
         output_model: type[OutputT],
         temperature: float,
         max_tokens: int,
+        api_key: str | None = None,
     ) -> ValidatedToolResult[OutputT]:
-        if not self.settings.openrouter_configured:
-            raise OpenRouterConfigurationError("OPENROUTER_API_KEY chưa được cấu hình trên server")
+        resolved_api_key = self._resolve_api_key(api_key)
 
         request_messages = list(messages)
         last_error: Exception | None = None
@@ -78,7 +78,7 @@ class OpenRouterClient:
                 "tool_choice": {"type": "function", "function": {"name": tool_name}},
                 "provider": {"require_parameters": True},
             }
-            payload = await self._post_with_retry(body)
+            payload = await self._post_with_retry(body, resolved_api_key)
             try:
                 arguments = self._extract_tool_arguments(payload, tool_name)
                 value = output_model.model_validate(arguments)
@@ -110,11 +110,18 @@ class OpenRouterClient:
 
         raise OpenRouterError(f"Output của model không hợp lệ sau repair retry: {last_error}")
 
-    async def _post_with_retry(self, body: dict[str, Any]) -> dict[str, Any]:
+    def _resolve_api_key(self, provided_api_key: str | None) -> str:
+        if provided_api_key and provided_api_key.strip():
+            return provided_api_key.strip()
+        if self.settings.openrouter_configured:
+            return self.settings.openrouter_api_key.get_secret_value()  # type: ignore[union-attr]
+        raise OpenRouterConfigurationError(
+            "Hãy nhập OpenRouter API key trên giao diện hoặc cấu hình OPENROUTER_API_KEY"
+        )
+
+    async def _post_with_retry(self, body: dict[str, Any], api_key: str) -> dict[str, Any]:
         headers = {
-            "Authorization": (
-                f"Bearer {self.settings.openrouter_api_key.get_secret_value()}"  # type: ignore[union-attr]
-            ),
+            "Authorization": f"Bearer {api_key}",
             "HTTP-Referer": self.settings.openrouter_app_url,
             "X-OpenRouter-Title": self.settings.openrouter_app_name,
         }

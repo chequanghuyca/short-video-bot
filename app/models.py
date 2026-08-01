@@ -23,6 +23,17 @@ class Platform(str, Enum):
     TIKTOK = "tiktok"
 
 
+class TemplatePreset(str, Enum):
+    CINEMATIC_EDITORIAL = "cinematic_editorial"
+    NEWS_MEDIA_SHOWCASE = "news_media_showcase"
+
+
+class VisualAssetPolicy(str, Enum):
+    SOURCE_FIRST = "source_first"
+    PHOTOREALISTIC = "photorealistic"
+    ORIGINAL_GRAPHICS = "original_graphics"
+
+
 class ClaimStatus(str, Enum):
     SUPPORTED = "supported"
     CONTRADICTED = "contradicted"
@@ -65,6 +76,9 @@ class PromptPackageRequest(StrictModel):
     audience: str = Field(default="Người Việt Nam từ 18 đến 35 tuổi", min_length=3, max_length=300)
     tone: str = Field(default="Nhanh, dễ hiểu, đáng tin cậy", min_length=3, max_length=300)
     content_angle: str | None = Field(default=None, max_length=500)
+    template_preset: TemplatePreset = TemplatePreset.CINEMATIC_EDITORIAL
+    visual_asset_policy: VisualAssetPolicy = VisualAssetPolicy.SOURCE_FIRST
+    source_media_rights_confirmed: bool = False
     brand: BrandOptions = Field(default_factory=BrandOptions)
 
     @field_validator("urls")
@@ -89,6 +103,17 @@ class PromptPackageRequest(StrictModel):
         return self
 
 
+class SourceMedia(StrictModel):
+    id: str = Field(pattern=r"^source_[0-9]+_media_[0-9]+$")
+    source_id: str = Field(pattern=r"^source_[0-9]+$")
+    url: HttpUrl
+    kind: Literal["hero", "article_image"]
+    alt_text: str | None = Field(default=None, max_length=500)
+    width: int | None = Field(default=None, ge=1, le=20_000)
+    height: int | None = Field(default=None, ge=1, le=20_000)
+    rights_status: Literal["unknown"] = "unknown"
+
+
 class SourceDocument(StrictModel):
     id: str = Field(pattern=r"^source_[0-9]+$")
     url: str | None = None
@@ -98,6 +123,7 @@ class SourceDocument(StrictModel):
     fetched_at: str
     content: str = Field(min_length=50)
     content_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    media_assets: list[SourceMedia] = Field(default_factory=list, max_length=20)
 
 
 class SourceSummary(StrictModel):
@@ -110,6 +136,7 @@ class SourceSummary(StrictModel):
     content_chars: int = Field(ge=0)
     content_sha256: str
     excerpt: str = Field(max_length=600)
+    media_assets: list[SourceMedia] = Field(default_factory=list, max_length=20)
 
 
 class EvidenceItem(StrictModel):
@@ -156,6 +183,7 @@ class Scene(StrictModel):
     on_screen_text: str = Field(default="", max_length=500)
     visual_direction: str = Field(min_length=3, max_length=1_000)
     claim_ids: list[str] = Field(default_factory=list, max_length=10)
+    preferred_media_ids: list[str] = Field(default_factory=list, max_length=8)
 
     @model_validator(mode="after")
     def end_must_follow_start(self) -> Scene:
@@ -195,8 +223,10 @@ class PromptPackageResponse(StrictModel):
     id: str
     status: Literal["ready"] = "ready"
     schema_version: str = "1.0"
-    prompt_version: str = "2.0"
+    prompt_version: str = "2.2"
     model: str
+    template_preset: TemplatePreset
+    visual_asset_policy: VisualAssetPolicy
     sources: list[SourceSummary]
     claims: list[Claim]
     contradictions: list[str]
@@ -218,6 +248,18 @@ class ReadinessResponse(StrictModel):
     status: Literal["ready", "not_ready"]
     openrouter_configured: bool
     model: str
+
+
+class AppConfigResponse(StrictModel):
+    model: str
+    server_openrouter_key_configured: bool
+    app_auth_enabled: bool
+    max_urls: int
+    max_source_chars: int
+    max_total_source_chars: int
+    max_media_assets_per_source: int
+    template_presets: list[TemplatePreset]
+    visual_asset_policies: list[VisualAssetPolicy]
 
 
 class ToolCallResult(StrictModel):

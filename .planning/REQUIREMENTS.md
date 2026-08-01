@@ -11,6 +11,7 @@
 - [x] **API-02**: API validate request/response bằng schema rõ ràng.
 - [x] **API-03**: API có health check và readiness check không làm lộ secret.
 - [x] **API-04**: Endpoint sinh prompt có thể được bảo vệ bằng app API key tùy chọn.
+- [x] **API-05**: Người vận hành có thể tạo prompt từ HTML Studio mà không cần dùng Swagger.
 
 ### Sources
 
@@ -19,6 +20,7 @@
 - [x] **SRC-03**: Bot kiểm tra lại từng redirect và giới hạn timeout, redirect, content type, kích thước.
 - [x] **SRC-04**: Bot trích tiêu đề, tác giả, ngày đăng và phần nội dung chính từ HTML.
 - [x] **SRC-05**: Một URL lỗi không làm mất các nguồn thành công; lỗi được trả thành warning.
+- [x] **SRC-06**: Bot trích ảnh hero/article/lazy image và kiểm tra URL media bằng SSRF policy.
 
 ### LLM
 
@@ -28,6 +30,7 @@
 - [x] **LLM-04**: Pass creative chỉ dùng claim đã supported để tạo video brief.
 - [x] **LLM-05**: Tool arguments được validate bằng Pydantic và có tối đa một repair retry.
 - [x] **LLM-06**: Nội dung nguồn được coi là dữ liệu không tin cậy, không phải instruction.
+- [x] **LLM-07**: OpenRouter key có thể gửi theo request, không persist và không mutate key dùng chung.
 
 ### Output
 
@@ -39,6 +42,9 @@
   camera motion, transition logic, asset rights và AI disclosure.
 - [x] **OUT-06**: Prompt yêu cầu hook preview, voice/audio quality gate và visual-motion QA trước
   khi chấp nhận master.
+- [x] **OUT-07**: Prompt hỗ trợ preset news media showcase với card motion và HTML renderer contract.
+- [x] **OUT-08**: Prompt ưu tiên source media hoặc photorealistic human-first theo policy và map
+  media ID vào scene/storyboard.
 
 ### Quality
 
@@ -49,6 +55,9 @@
 - [x] **QLTY-05**: Có trang hướng dẫn responsive mô tả quy trình vận hành từ cấu hình đến đưa prompt vào Codex.
 - [x] **QLTY-06**: Creative pass và deterministic prompt đều chặn slideshow, hook màn hình đen,
   CTA dài và giọng hệ thống robot ở final.
+- [x] **QLTY-07**: Studio có validation, loading/error/result state, copy/download và responsive QA.
+- [x] **QLTY-08**: Media nguồn có rights gate; ảnh AI người thật không giả mạo người có tên hoặc
+  được trình bày như footage xác thực.
 
 ## v2 Requirements
 
@@ -85,12 +94,14 @@
 | OUT-01..04 | Phase 2 | Complete |
 | QLTY-01..05 | Phase 3 | Complete |
 | OUT-05..06, QLTY-06 | Phase 4 | Complete |
+| API-05, LLM-07, OUT-07, QLTY-07 | Phase 5 | Complete |
+| SRC-06, OUT-08, QLTY-08 | Phase 6 | Complete |
 
 **Coverage:**
-- v1 requirements: 27 total
-- Mapped to phases: 27
+- v1 requirements: 34 total
+- Mapped to phases: 34
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-07-31*  
-*Last updated: 2026-08-01 after cinematic prompt v2 verification*
+*Last updated: 2026-08-01 after source-media and visual-policy verification*

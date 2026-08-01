@@ -20,6 +20,7 @@ from app.models import (
 from app.services.fetcher import SecureSourceFetcher
 from app.services.openrouter import OpenRouterClient
 from app.services.prompt_builder import build_codex_prompt
+from app.services.visual_policy import creative_visual_instruction
 
 
 class PromptGenerationPipeline:
@@ -38,7 +39,12 @@ class PromptGenerationPipeline:
         await self.fetcher.close()
         await self.openrouter.close()
 
-    async def generate(self, request: PromptPackageRequest) -> PromptPackageResponse:
+    async def generate(
+        self,
+        request: PromptPackageRequest,
+        *,
+        openrouter_api_key: str | None = None,
+    ) -> PromptPackageResponse:
         async with self._semaphore:
             if len(request.urls) > self.settings.max_urls:
                 raise PipelineError(
@@ -47,6 +53,7 @@ class PromptGenerationPipeline:
             documents, fetch_warnings = await self._collect_sources(request)
             if not documents:
                 raise PipelineError("Không có nguồn nào tải hoặc trích xuất thành công")
+            fetch_warnings.extend(self._media_policy_warnings(request, documents))
 
             documents, cap_warnings = self._cap_total_content(documents)
             fetch_warnings.extend(cap_warnings)
@@ -60,6 +67,7 @@ class PromptGenerationPipeline:
                 output_model=EvidencePackage,
                 temperature=0.1,
                 max_tokens=8_000,
+                api_key=openrouter_api_key,
             )
             evidence, reference_warnings = self._sanitize_evidence(evidence_result.value, documents)
 
@@ -70,7 +78,7 @@ class PromptGenerationPipeline:
                 raise PipelineError("Model không tìm được claim có bằng chứng để tạo video")
 
             creative_result = await self.openrouter.call_validated_tool(
-                messages=self._creative_messages(request, evidence),
+                messages=self._creative_messages(request, evidence, documents),
                 tool_name="submit_video_brief",
                 tool_description=(
                     "Trả creative brief cho video short cinematic editorial bằng tiếng Việt. "
@@ -79,11 +87,13 @@ class PromptGenerationPipeline:
                 output_model=VideoBrief,
                 temperature=0.55,
                 max_tokens=10_000,
+                api_key=openrouter_api_key,
             )
             video_brief, creative_warnings = self._sanitize_video_brief(
                 creative_result.value,
                 request,
                 {claim.id for claim in supported_claims},
+                {media.id for document in documents for media in document.media_assets},
             )
 
             package_id = f"pkg_{uuid.uuid4().hex[:12]}"
@@ -102,6 +112,8 @@ class PromptGenerationPipeline:
             return PromptPackageResponse(
                 id=package_id,
                 model=self.settings.openrouter_model,
+                template_preset=request.template_preset,
+                visual_asset_policy=request.visual_asset_policy,
                 sources=source_summaries,
                 claims=evidence.claims,
                 contradictions=evidence.contradictions,
@@ -169,6 +181,25 @@ class PromptGenerationPipeline:
         return capped, warnings
 
     @staticmethod
+    def _media_policy_warnings(
+        request: PromptPackageRequest,
+        documents: list[SourceDocument],
+    ) -> list[str]:
+        media_count = sum(len(document.media_assets) for document in documents)
+        if request.visual_asset_policy.value == "original_graphics":
+            return []
+        if media_count == 0:
+            return [
+                "Không tìm thấy ảnh nguồn dùng được; prompt sẽ yêu cầu visual photorealistic mới"
+            ]
+        if not request.source_media_rights_confirmed:
+            return [
+                f"Đã tìm thấy {media_count} ảnh nguồn nhưng chỉ dùng làm reference vì chưa xác "
+                "nhận quyền tái sử dụng"
+            ]
+        return [f"Đã tìm thấy {media_count} ảnh nguồn và người dùng xác nhận quyền sử dụng"]
+
+    @staticmethod
     def _evidence_messages(documents: list[SourceDocument]) -> list[dict[str, str]]:
         rendered_sources = []
         for document in documents:
@@ -210,7 +241,9 @@ class PromptGenerationPipeline:
 
     @staticmethod
     def _creative_messages(
-        request: PromptPackageRequest, evidence: EvidencePackage
+        request: PromptPackageRequest,
+        evidence: EvidencePackage,
+        documents: list[SourceDocument],
     ) -> list[dict[str, str]]:
         supported = [
             claim.model_dump(mode="json")
@@ -227,7 +260,27 @@ class PromptGenerationPipeline:
             "audience": request.audience,
             "tone": request.tone,
             "brand": request.brand.model_dump(mode="json"),
+            "template_preset": request.template_preset.value,
+            "visual_asset_policy": request.visual_asset_policy.value,
+            "source_media_rights_confirmed": request.source_media_rights_confirmed,
+            "source_media": [
+                media.model_dump(mode="json")
+                for document in documents
+                for media in document.media_assets
+            ],
         }
+        if request.template_preset.value == "news_media_showcase":
+            preset_instruction = (
+                "Dùng bố cục news media showcase: một card báo chí dọc xuyên suốt, nhiều lớp "
+                "giấy có chiều sâu, ảnh đổi theo từng ý, headline ngắn và từ khóa đồng bộ lời đọc. "
+                "Card phải luôn có chuyển động vi mô/parallax; không biến thành slide tĩnh."
+            )
+        else:
+            preset_instruction = (
+                "Dùng cinematic editorial explainer với hình ảnh là lớp kể chuyện chính, "
+                "shot đa dạng và transition có quan hệ."
+            )
+        visual_instruction = creative_visual_instruction(request)
         return [
             {
                 "role": "system",
@@ -250,8 +303,15 @@ class PromptGenerationPipeline:
                     "bản có chiều sâu, tái hiện bằng sơ đồ khi phù hợp, kinetic type chỉ để "
                     "nhấn từ khóa. CTA "
                     "tối đa bốn giây và nên mời bình luận bằng một câu hỏi liên quan nội dung. "
-                    "Không yêu cầu dùng media của nguồn; chỉ dùng asset tự tạo hoặc có quyền rõ "
-                    "ràng. Bắt buộc gọi tool được yêu cầu."
+                    "Mỗi scene phải chọn `preferred_media_ids` khi source_media có asset phù hợp; "
+                    "không bịa media ID. Timeline scene phải theo thứ tự, không chồng lấn, phủ "
+                    "đủ thời lượng "
+                    "yêu cầu. Tổng lời đọc nên nằm trong khoảng 2,2-2,7 từ/giây để còn khoảng "
+                    "thở cho hình ảnh. "
+                    + preset_instruction
+                    + " "
+                    + visual_instruction
+                    + " Bắt buộc gọi tool được yêu cầu."
                 ),
             },
             {
@@ -304,8 +364,10 @@ class PromptGenerationPipeline:
         brief: VideoBrief,
         request: PromptPackageRequest,
         supported_claim_ids: set[str],
+        available_media_ids: set[str] | None = None,
     ) -> tuple[VideoBrief, list[str]]:
         warnings: list[str] = []
+        valid_media_ids = available_media_ids or set()
         scene_payloads = []
         source_timeline_end = max(
             float(brief.target_duration_seconds),
@@ -322,8 +384,14 @@ class PromptGenerationPipeline:
             ]
             if len(valid_claim_ids) != len(scene.claim_ids):
                 warnings.append(f"Đã bỏ claim ID không supported khỏi scene {scene.index}")
+            preferred_media_ids = [
+                media_id for media_id in scene.preferred_media_ids if media_id in valid_media_ids
+            ]
+            if len(preferred_media_ids) != len(scene.preferred_media_ids):
+                warnings.append(f"Đã bỏ media ID không tồn tại khỏi scene {scene.index}")
             data = scene.model_dump(mode="json")
             data["claim_ids"] = valid_claim_ids
+            data["preferred_media_ids"] = preferred_media_ids
             data["start_seconds"] = round(scene.start_seconds * timing_scale, 2)
             data["end_seconds"] = min(
                 round(scene.end_seconds * timing_scale, 2),
@@ -362,6 +430,7 @@ class PromptGenerationPipeline:
             content_chars=len(document.content),
             content_sha256=document.content_sha256,
             excerpt=excerpt,
+            media_assets=document.media_assets,
         )
 
     @staticmethod

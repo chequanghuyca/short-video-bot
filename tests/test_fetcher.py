@@ -43,9 +43,14 @@ async def test_blocks_unsafe_url_shapes(url: str, expected: str) -> None:
 
 async def test_fetches_and_extracts_public_html() -> None:
     html = """
-    <html><head><title>Tin thử nghiệm</title></head>
+    <html><head><title>Tin thử nghiệm</title>
+    <meta property="og:image" content="https://cdn.example.com/hero.jpg">
+    <meta property="og:image:alt" content="Nhân viên đang làm việc tại hiện trường">
+    </head>
     <body><article><h1>Tin thử nghiệm</h1><p>Đây là nội dung công khai đủ dài để
-    bộ trích xuất có thể tạo một tài liệu nguồn hợp lệ cho pipeline phân tích.</p></article></body>
+    bộ trích xuất có thể tạo một tài liệu nguồn hợp lệ cho pipeline phân tích.</p>
+    <figure><img data-src="/images/scene.jpg" width="1200" height="800">
+    <figcaption>Người dân theo dõi sự kiện.</figcaption></figure></article></body>
     </html>
     """
 
@@ -64,6 +69,10 @@ async def test_fetches_and_extracts_public_html() -> None:
         assert document.id == "source_1"
         assert "nội dung công khai" in document.content
         assert len(document.content_sha256) == 64
+        assert [asset.kind for asset in document.media_assets] == ["hero", "article_image"]
+        assert document.media_assets[0].alt_text == "Nhân viên đang làm việc tại hiện trường"
+        assert str(document.media_assets[1].url) == "https://example.com/images/scene.jpg"
+        assert document.media_assets[1].alt_text == "Người dân theo dõi sự kiện."
     finally:
         await client.aclose()
 
@@ -103,5 +112,34 @@ async def test_rejects_oversized_source() -> None:
     try:
         with pytest.raises(SourceFetchError, match="giới hạn kích thước"):
             await fetcher.fetch("source_1", "https://example.com/large")
+    finally:
+        await client.aclose()
+
+
+async def test_filters_media_urls_that_resolve_to_private_networks() -> None:
+    html = """
+    <html><head><title>Tin có ảnh không an toàn</title>
+    <meta property="og:image" content="http://internal.example/secret.jpg">
+    </head><body><article><p>Nội dung bài viết công khai đủ dài để extractor tạo tài liệu
+    hợp lệ nhưng media trỏ vào mạng nội bộ phải bị loại khỏi source package.</p></article></body>
+    </html>
+    """
+
+    async def resolver(host: str) -> Sequence[str]:
+        return ["10.0.0.5"] if host == "internal.example" else ["93.184.216.34"]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/html"},
+            content=html.encode(),
+            request=request,
+        )
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    fetcher = SecureSourceFetcher(Settings(), client=client, resolver=resolver)
+    try:
+        document = await fetcher.fetch("source_1", "https://example.com/article")
+        assert document.media_assets == []
     finally:
         await client.aclose()

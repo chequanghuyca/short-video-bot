@@ -8,7 +8,8 @@ import trafilatura
 from trafilatura.metadata import extract_metadata
 
 from app.exceptions import SourceFetchError
-from app.models import SourceDocument
+from app.models import SourceDocument, SourceMedia
+from app.services.media import extract_source_media
 
 
 class _PlainTextHTMLParser(HTMLParser):
@@ -35,8 +36,9 @@ class _PlainTextHTMLParser(HTMLParser):
 
 
 class ArticleExtractor:
-    def __init__(self, max_chars: int) -> None:
+    def __init__(self, max_chars: int, max_media_assets: int = 12) -> None:
         self.max_chars = max_chars
+        self.max_media_assets = max_media_assets
 
     def from_html(self, source_id: str, url: str, html: str) -> SourceDocument:
         text = trafilatura.extract(
@@ -62,6 +64,12 @@ class ArticleExtractor:
         title = self._metadata_value(metadata, "title") or self._fallback_title(url)
         author = self._metadata_value(metadata, "author")
         published_at = self._metadata_value(metadata, "date")
+        media_assets = extract_source_media(
+            source_id=source_id,
+            base_url=url,
+            html=html,
+            max_assets=self.max_media_assets,
+        )
 
         return self._document(
             source_id=source_id,
@@ -70,6 +78,7 @@ class ArticleExtractor:
             author=author,
             published_at=published_at,
             content=content,
+            media_assets=media_assets,
         )
 
     def from_manual_text(self, source_id: str, text: str) -> SourceDocument:
@@ -83,6 +92,7 @@ class ArticleExtractor:
             author=None,
             published_at=None,
             content=content,
+            media_assets=[],
         )
 
     @staticmethod
@@ -115,6 +125,7 @@ class ArticleExtractor:
         author: str | None,
         published_at: str | None,
         content: str,
+        media_assets: list[SourceMedia],
     ) -> SourceDocument:
         return SourceDocument(
             id=source_id,
@@ -125,4 +136,5 @@ class ArticleExtractor:
             fetched_at=datetime.now(timezone.utc).isoformat(),
             content=content,
             content_sha256=hashlib.sha256(content.encode("utf-8")).hexdigest(),
+            media_assets=media_assets,
         )

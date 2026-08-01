@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     max_source_bytes: int = Field(default=2_000_000, ge=10_000, le=10_000_000)
     max_source_chars: int = Field(default=30_000, ge=1_000, le=200_000)
     max_total_source_chars: int = Field(default=60_000, ge=1_000, le=500_000)
+    max_media_assets_per_source: int = Field(default=12, ge=1, le=20)
     max_redirects: int = Field(default=3, ge=0, le=10)
     max_concurrent_generations: int = Field(default=2, ge=1, le=20)
 

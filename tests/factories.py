@@ -10,6 +10,7 @@ from app.models import (
     PromptPackageRequest,
     PromptPackageResponse,
     Scene,
+    SourceMedia,
     SourceSummary,
     VideoBrief,
 )
@@ -87,7 +88,22 @@ def make_video_brief(duration: int = 55) -> VideoBrief:
     )
 
 
-def make_source_summary() -> SourceSummary:
+def make_source_summary(*, with_media: bool = False) -> SourceSummary:
+    media_assets = (
+        [
+            SourceMedia(
+                id="source_1_media_1",
+                source_id="source_1",
+                url="https://example.com/media/people.jpg",
+                kind="hero",
+                alt_text="Hai nhân viên đang trao đổi tại hiện trường.",
+                width=1600,
+                height=900,
+            )
+        ]
+        if with_media
+        else []
+    )
     return SourceSummary(
         id="source_1",
         url="https://example.com/article",
@@ -96,6 +112,7 @@ def make_source_summary() -> SourceSummary:
         content_chars=200,
         content_sha256="a" * 64,
         excerpt="Sản phẩm thử nghiệm được công bố trong tháng này.",
+        media_assets=media_assets,
     )
 
 
@@ -111,6 +128,8 @@ def make_response() -> PromptPackageResponse:
     return PromptPackageResponse(
         id="pkg_test123456",
         model="nvidia/nemotron-3-ultra-550b-a55b:free",
+        template_preset=request.template_preset,
+        visual_asset_policy=request.visual_asset_policy,
         sources=[source],
         claims=evidence.claims,
         contradictions=[],

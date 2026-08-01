@@ -1,8 +1,10 @@
 import json
 
 import httpx
+import pytest
 
 from app.config import Settings
+from app.exceptions import OpenRouterConfigurationError
 from app.models import EvidencePackage
 from app.services.openrouter import OpenRouterClient
 from tests.factories import make_evidence
@@ -118,3 +120,25 @@ async def test_retries_once_when_tool_arguments_fail_validation() -> None:
         assert result.value.claims[0].status.value == "supported"
     finally:
         await http_client.aclose()
+
+
+def test_request_key_overrides_server_key_without_mutating_settings() -> None:
+    client = OpenRouterClient(Settings(openrouter_api_key="server-key"))
+    try:
+        assert client._resolve_api_key(" request-key ") == "request-key"
+        assert client._resolve_api_key(None) == "server-key"
+    finally:
+        import asyncio
+
+        asyncio.run(client.close())
+
+
+def test_missing_request_and_server_key_is_rejected() -> None:
+    client = OpenRouterClient(Settings(openrouter_api_key=""))
+    try:
+        with pytest.raises(OpenRouterConfigurationError, match="giao diện"):
+            client._resolve_api_key(None)
+    finally:
+        import asyncio
+
+        asyncio.run(client.close())

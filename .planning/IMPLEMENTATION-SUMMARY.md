@@ -103,6 +103,34 @@ Kết quả cuối:
 - Không in hoặc ghi OpenRouter secret vào log/artifact.
 - Live E2E chỉ gửi nội dung công khai của `example.com`.
 
+## Short Video Studio and Prompt v2.1 — 2026-08-01
+
+- `app/static/huong-dan.html`: thay hướng dẫn Swagger bằng Studio tự chứa tại `/` và
+  `/huong-dan.html`; hỗ trợ URL/manual text, preset, brand, platform, loading/error/result,
+  warnings, copy prompt và download TXT/JSON.
+- `app/api.py`, `app/models.py`: thêm `GET /v1/config`, header `X-OpenRouter-API-Key`,
+  `TemplatePreset` và response `prompt_version=2.1`.
+- `app/services/openrouter.py`, `app/services/pipeline.py`: key theo request được truyền qua hai
+  model pass, fallback `.env`, không lưu hoặc mutate client dùng chung.
+- `app/services/prompt_builder.py`: giữ cinematic mặc định và thêm `news_media_showcase` với card
+  nhiều lớp, motion/safe-area rules và HTML/CSS/JavaScript renderer contract.
+- `README.md`: luồng sử dụng Studio, header key và request preset mới.
+- Không thêm dependency, không đổi architecture, không commit/push.
+
+Verification:
+
+```bash
+.venv/bin/ruff format --check .
+.venv/bin/ruff check .
+.venv/bin/pytest -q
+.venv/bin/python -m compileall -q app tests
+```
+
+- Ruff pass; 25 tests pass.
+- Root, config, health và static Studio HTTP smoke pass.
+- Browser QA desktop 1280x720 và mobile 390x844: không horizontal overflow, không console error.
+- Client validation hiển thị lỗi rõ ràng khi chưa nhập OpenRouter key.
+
 ## Cinematic Prompt v2 — 2026-08-01
 
 - `app/services/pipeline.py`: creative pass yêu cầu factual self-check, narrative arc, voice-over
@@ -119,3 +147,27 @@ Kết quả cuối:
   sanitizer; Ruff, compileall và 20 test đều pass.
 - Live OpenRouter/Nemotron smoke: pass với 4 claims, 7 scenes, prompt 17.306 ký tự;
   `prompt_version=2.0`, cinematic contract và hook-preview gate đều đúng.
+
+## Source Media and Human-first Visual Refactor (Prompt v2.2) — 2026-08-01
+
+- `app/services/media.py`: module mới trích `og:image`, img/lazy/srcset, alt, figcaption và
+  dimensions; dedupe, bỏ icon/logo/tracking/tiny asset và giới hạn số media.
+- `app/services/extractor.py`, `app/services/fetcher.py`: text extraction và media discovery tách
+  biệt; mọi media origin được SSRF validation nhưng chưa tự download ảnh.
+- `app/models.py`: thêm `SourceMedia`, `VisualAssetPolicy`, `media_assets`,
+  `preferred_media_ids` và rights confirmation.
+- `app/services/visual_policy.py`: asset decision order source-first → photoreal fallback;
+  human-first camera contract, AI disclosure và guardrail không giả mạo người thật.
+- `app/services/pipeline.py`: creative pass nhận media inventory, map media vào scene, sanitizer
+  loại ID sai và trả warning khi thiếu ảnh/chưa xác nhận quyền.
+- `app/services/prompt_builder.py`: loại contract ưu tiên illustration; storyboard hỗ trợ
+  `source_image`/`generated_photoreal`, source media ID và rights basis.
+- `app/static/huong-dan.html`: thêm lựa chọn Ảnh nguồn trước / Người thật chân thật / Đồ họa và
+  checkbox xác nhận quyền dùng ảnh nguồn.
+- Không thêm dependency, không commit/push.
+
+Verification:
+
+- Ruff format/lint pass; 32 tests pass; compileall pass.
+- Browser QA desktop/mobile không horizontal overflow hoặc console error.
+- Media parser, unsafe media origin, prompt rights policy và scene media sanitizer đều pass.

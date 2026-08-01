@@ -7,15 +7,19 @@ from fastapi.security import APIKeyHeader
 
 from app.config import Settings
 from app.models import (
+    AppConfigResponse,
     HealthResponse,
     PromptPackageRequest,
     PromptPackageResponse,
     ReadinessResponse,
+    TemplatePreset,
+    VisualAssetPolicy,
 )
 from app.services.pipeline import PromptGenerationPipeline
 
 router = APIRouter()
 app_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+openrouter_key_header = APIKeyHeader(name="X-OpenRouter-API-Key", auto_error=False)
 guide_path = Path(__file__).parent / "static" / "huong-dan.html"
 
 
@@ -43,6 +47,15 @@ def verify_app_api_key(
 
 
 @router.get(
+    "/",
+    response_class=FileResponse,
+    include_in_schema=False,
+)
+async def home() -> FileResponse:
+    return FileResponse(guide_path, media_type="text/html; charset=utf-8")
+
+
+@router.get(
     "/huong-dan.html",
     response_class=FileResponse,
     include_in_schema=False,
@@ -54,6 +67,21 @@ async def user_guide() -> FileResponse:
 @router.get("/health", response_model=HealthResponse, tags=["Operations"])
 async def health(settings: Settings = Depends(get_runtime_settings)) -> HealthResponse:
     return HealthResponse(version=settings.app_version, environment=settings.app_env)
+
+
+@router.get("/v1/config", response_model=AppConfigResponse, tags=["Operations"])
+async def app_config(settings: Settings = Depends(get_runtime_settings)) -> AppConfigResponse:
+    return AppConfigResponse(
+        model=settings.openrouter_model,
+        server_openrouter_key_configured=settings.openrouter_configured,
+        app_auth_enabled=settings.app_auth_enabled,
+        max_urls=settings.max_urls,
+        max_source_chars=settings.max_source_chars,
+        max_total_source_chars=settings.max_total_source_chars,
+        max_media_assets_per_source=settings.max_media_assets_per_source,
+        template_presets=list(TemplatePreset),
+        visual_asset_policies=list(VisualAssetPolicy),
+    )
 
 
 @router.get(
@@ -95,5 +123,6 @@ async def readiness(settings: Settings = Depends(get_runtime_settings)) -> Readi
 async def create_prompt_package(
     payload: PromptPackageRequest,
     pipeline: PromptGenerationPipeline = Depends(get_pipeline),
+    provided_openrouter_key: str | None = Depends(openrouter_key_header),
 ) -> PromptPackageResponse:
-    return await pipeline.generate(payload)
+    return await pipeline.generate(payload, openrouter_api_key=provided_openrouter_key)

@@ -59,6 +59,38 @@ vì slideshow có voice-over.
 
 **Requirements:** OUT-05..06, QLTY-06
 
+## Phase 5 — Short Video Studio and template presets
+
+**Status:** Complete
+
+**Goal:** Người vận hành chỉ cần mở HTML, nhập key và nguồn để nhận prompt Codex chất lượng cao.
+
+**Deliverables:**
+- Studio responsive tại `/` với form, trạng thái pipeline, warnings, copy và download.
+- OpenRouter key theo request, fallback về `.env`, không persist hoặc log.
+- Public config endpoint không lộ secret.
+- Preset `news_media_showcase` và prompt v2.1 có HTML renderer contract.
+- Regression test cho API, model, key forwarding, pipeline và preset prompt.
+
+**Requirements:** API-05, LLM-07, OUT-07, QLTY-07
+
+## Phase 6 — Source media and human-first visuals
+
+**Status:** Complete
+
+**Goal:** Dùng ảnh thật của nguồn khi có quyền và tạo visual người thật chân thật thay vì
+infographic trừu tượng không liên quan.
+
+**Deliverables:**
+- Module media discovery cho `og:image`, responsive/lazy image, alt text, caption và dimensions.
+- SSRF validation cho mọi media origin trước khi đưa vào package.
+- `media_assets` trong source schema và `preferred_media_ids` trong scene schema.
+- Visual policy source-first, photorealistic human-first và original graphics.
+- Rights confirmation trong Studio cùng prompt guardrail chống giả mạo người/sự kiện thật.
+- Test media parser, unsafe media URL, prompt policy, sanitizer và responsive UI.
+
+**Requirements:** SRC-06, OUT-08, QLTY-08
+
 ## Deferred
 
 - Persistent async job queue.
@@ -68,4 +100,4 @@ vì slideshow có voice-over.
 - Automated Codex handoff and social publishing.
 
 ---
-*Roadmap created: 2026-07-31; prompt v2 completed: 2026-08-01*
+*Roadmap created: 2026-07-31; source-media refactor completed: 2026-08-01*

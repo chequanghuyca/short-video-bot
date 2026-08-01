@@ -4,15 +4,57 @@ from app.models import (
     EvidencePackage,
     PromptPackageRequest,
     SourceSummary,
+    TemplatePreset,
     VideoBrief,
 )
+from app.services.visual_policy import production_visual_contract
 
 
-def _shot_range(duration_seconds: int) -> tuple[int, int]:
+def _shot_range(
+    duration_seconds: int,
+    template_preset: TemplatePreset = TemplatePreset.CINEMATIC_EDITORIAL,
+) -> tuple[int, int]:
     """Return a practical shot-density range without exploding long-form prompts."""
+    if template_preset == TemplatePreset.NEWS_MEDIA_SHOWCASE:
+        minimum = min(30, max(10, round(duration_seconds / 4.5)))
+        maximum = min(40, max(minimum + 4, round(duration_seconds / 3.2)))
+        return minimum, maximum
     minimum = min(40, max(12, round(duration_seconds / 3)))
     maximum = min(60, max(minimum + 4, round(duration_seconds / 2.2)))
     return minimum, maximum
+
+
+def _template_contract(template_preset: TemplatePreset) -> str:
+    if template_preset == TemplatePreset.NEWS_MEDIA_SHOWCASE:
+        return """NEWS MEDIA SHOWCASE — CARD BÁO CHÍ CÓ CHIỀU SÂU
+
+- Dùng một card báo chí dọc làm visual anchor xuyên suốt, không đổi sang layout ngẫu nhiên giữa
+  video. Card gồm ảnh hero, nhãn ngày/nguồn, headline ngắn và vùng nội dung đồng bộ lời đọc.
+- Xếp 2-3 lớp giấy/card phía sau, có bóng mềm, góc nghiêng nhẹ và parallax để tạo chiều sâu. Nền
+  tối hoặc là bản phóng lớn đã blur của visual hiện tại; không dùng nền trống phẳng.
+- Ảnh hero chiếm khoảng 52-62% card. Mỗi visual beat đổi ảnh hoặc crop sau 3-6 giây bằng object
+  match, mask reveal, paper slide hoặc camera push; không chỉ cross-fade lặp lại.
+- Headline tối đa 12 từ, đọc được trong một nhịp nhìn. Nội dung trên card chỉ giữ một câu ngắn;
+  nhấn 1-3 từ bằng màu thương hiệu hoặc màu đỏ tin tức theo tiến độ voice-over.
+- Card phải có chuyển động vi mô liên tục nhưng tiết chế: drift 2-4 px, shadow breathing, paper
+  parallax hoặc Ken Burns 2-5%. Không rung, xoay mạnh hay làm chữ khó đọc.
+- Giữ card trong vùng an toàn TikTok/Reels; không đặt thông tin quan trọng ở 12% dưới cùng hoặc
+  16% cạnh phải. Phụ đề ngoài card tối đa hai dòng và không trùng vùng nội dung của card.
+- Ưu tiên renderer HTML/CSS/JavaScript tự chứa để typography và layout có thể xem trước, tái lập
+  và chỉnh nhanh. Timeline phải điều khiển bằng thời gian tuyệt đối, không phụ thuộc animation
+  chạy theo thời gian thực. Dùng browser renderer sẵn có để xuất frame và FFmpeg để encode/QA;
+  nếu workspace không có browser renderer thì dùng Pillow/FFmpeg mà không cài dependency mới.
+- Với preset này, tạo thêm `_render/index.html`, `_render/styles.css` và `_render/timeline.js`.
+  HTML không gọi CDN, không tải asset lúc render và phải hiển thị đúng ở 1080x1920.
+- Đây là template editorial có motion, không phải ảnh chụp bài báo thật. Không sao chép nguyên
+  layout/logo của tòa soạn và không trình bày ảnh AI như ảnh báo chí xác thực."""
+    return """CINEMATIC EDITORIAL EXPLAINER
+
+- Hình ảnh là lớp kể chuyện chính; dùng shot đa dạng, chiều sâu 2.5D, camera motion và visual motif
+  xuyên suốt. Scene là story beat, không phải một slide chữ.
+- Ưu tiên hình minh họa nguyên bản, motion graphics, map/diagram và data visualization tích hợp
+  vào bối cảnh. Kinetic type chỉ nhấn 3-7 từ quan trọng.
+- Mỗi transition phải nối bằng vật thể, hình khối, màu, hướng chuyển động hoặc quan hệ ý nghĩa."""
 
 
 def build_codex_prompt(
@@ -30,14 +72,27 @@ def build_codex_prompt(
         "contradictions": evidence.contradictions,
         "warnings": evidence.warnings,
         "requires_human_review": evidence.requires_human_review,
+        "visual_asset_policy": request.visual_asset_policy.value,
+        "source_media_rights_confirmed": request.source_media_rights_confirmed,
     }
     brief = video_brief.model_dump(mode="json")
     platforms = ", ".join(platform.value for platform in request.platforms)
-    minimum_shots, maximum_shots = _shot_range(request.duration_seconds)
+    minimum_shots, maximum_shots = _shot_range(
+        request.duration_seconds,
+        request.template_preset,
+    )
+    template_contract = _template_contract(request.template_preset)
+    visual_contract = production_visual_contract(request)
+    production_style = request.template_preset.value.replace("_", " ").upper()
+    template_artifacts = (
+        "\n- `_render/index.html`\n- `_render/styles.css`\n- `_render/timeline.js`"
+        if request.template_preset == TemplatePreset.NEWS_MEDIA_SHOWCASE
+        else ""
+    )
 
     return f"""Bạn là creative director, motion designer, sound designer và video production agent
-chuyên tạo video short tiếng Việt. Hãy sản xuất một video có nhịp kể chuyện điện ảnh, không phải
-slideshow có voice-over.
+chuyên tạo video short tiếng Việt. Hãy sản xuất một video có chủ đích biên tập, chuyển động có
+ý nghĩa và chất lượng đủ để xuất bản; không làm slideshow tĩnh có voice-over.
 
 MỤC TIÊU
 
@@ -45,7 +100,15 @@ Tạo một video dọc nguyên bản, hấp dẫn và có thể kiểm chứng 
 {platforms}. Video phải cung cấp giá trị giải thích hoặc phân tích mới, không chỉ đọc lại bài báo.
 Không tự động đăng video lên bất kỳ nền tảng nào.
 
-CHUẨN SÁNG TẠO BẮT BUỘC — CINEMATIC EDITORIAL EXPLAINER
+TEMPLATE PRESET ĐÃ CHỌN: `{request.template_preset.value}`
+
+{template_contract}
+
+VISUAL ASSET POLICY ĐÃ CHỌN: `{request.visual_asset_policy.value}`
+
+{visual_contract}
+
+CHUẨN SÁNG TẠO BẮT BUỘC — {production_style}
 
 1. Xây dựng một câu hỏi trung tâm, diễn biến nhân-quả và payoff rõ ràng xuyên suốt video.
 2. Chuyển VIDEO_BRIEF thành shot list chi tiết gồm khoảng {minimum_shots}-{maximum_shots} shot;
@@ -58,8 +121,8 @@ CHUẨN SÁNG TẠO BẮT BUỘC — CINEMATIC EDITORIAL EXPLAINER
    transition phải nối bằng vật thể, hình khối, màu, hướng hoặc quan hệ ý nghĩa từ shot trước.
 6. Hình ảnh là lớp kể chuyện chính; kinetic type chỉ nhấn 3-7 từ quan trọng. Không dùng bảng chữ
    toàn màn hình, timeline hoặc bảng số liệu đứng yên như PowerPoint.
-7. Mỗi claim quan trọng phải có hình minh họa liên quan: cinematic B-roll có quyền sử dụng, ảnh
-   editorial tự tạo, map/diagram, tái hiện trừu tượng hoặc data visualization tích hợp vào bối cảnh.
+7. Mỗi claim quan trọng phải có visual liên quan theo đúng VISUAL ASSET POLICY. Ưu tiên con người,
+   hành động, địa điểm và vật thể chân thật; map/diagram chỉ dùng khi claim cần giải thích cấu trúc.
 8. Hook hình ảnh phải xuất hiện ngay trong 0-0,5 giây; hook lời đọc ngắn, dễ hiểu trong hai giây
    đầu. CTA tối đa bốn giây và ưu tiên câu hỏi gợi bình luận tự nhiên.
 
@@ -102,6 +165,7 @@ THÔNG SỐ SẢN XUẤT
 - Video H.264, pixel format yuv420p; audio AAC 48 kHz; không watermark nền tảng.
 - Phụ đề tiếng Việt tối đa hai dòng, nằm trong mobile safe area và không che chủ thể chính.
 - Giữ nội dung quan trọng trong vùng an toàn, tránh vùng UI ở mép trên, mép dưới và cạnh phải.
+- Lời đọc mục tiêu khoảng 2,2-2,7 từ/giây; ưu tiên khoảng nghỉ và nhịp hình hơn nhồi quá nhiều chữ.
 
 VOICE-OVER VÀ SOUND DESIGN
 
@@ -119,10 +183,10 @@ VOICE-OVER VÀ SOUND DESIGN
 
 TÀI SẢN HÌNH ẢNH VÀ CHUYỂN ĐỘNG
 
-- Trước tiên kiểm tra asset/tool sẵn có. Khi có công cụ tạo ảnh, hãy tạo key visual và lớp tiền
-  cảnh/hậu cảnh nhất quán để animate parallax; không tạo mười ảnh với mười phong cách khác nhau.
-- Khi không có footage hợp pháp, dùng editorial illustration, silhouette, macro detail, sơ đồ hoặc
-  không gian 3D/2.5D nguyên bản. Không dùng một card chữ để thay cho hình minh họa còn thiếu.
+- Trước tiên kiểm kê `media_assets` trong SOURCE_PACKAGE, kiểm tra `preferred_media_ids` của scene
+  và lập asset decision log; chỉ sau đó mới tạo hoặc tìm asset bổ sung.
+- Khi tạo visual mới, giữ một photographic treatment nhất quán về camera, lens, ánh sáng, color
+  science và texture. Không tạo mười ảnh với mười phong cách khác nhau.
 - Dùng renderer phù hợp với workspace. Với code-based motion, ưu tiên timeline có thể tái lập và
   kiểm soát được animation; FFmpeg vẫn dùng cho encode, mix audio và QA kỹ thuật.
 - Cảnh AI mô phỏng sự kiện có thật phải gắn nhãn “Hình ảnh minh họa bằng AI” ngay trong cảnh.
@@ -131,8 +195,9 @@ TÀI SẢN HÌNH ẢNH VÀ CHUYỂN ĐỘNG
 SHOT LIST BẮT BUỘC
 
 `storyboard.json` phải chứa `shots`. Mỗi shot tối thiểu có:
-`asset_type` chỉ dùng một trong `licensed_footage`, `editorial_illustration`, `motion_graphics`,
-`data_visualization`, `map_or_diagram` hoặc `brand_card`.
+`asset_type` chỉ dùng một trong `source_image`, `licensed_footage`, `generated_photoreal`,
+`editorial_illustration`, `motion_graphics`, `data_visualization`, `map_or_diagram` hoặc
+`brand_card`.
 
 ```json
 {{
@@ -140,7 +205,8 @@ SHOT LIST BẮT BUỘC
   "start_seconds": 0.0,
   "end_seconds": 2.2,
   "story_beat": "Vai trò của shot trong câu chuyện",
-  "asset_type": "editorial_illustration",
+  "asset_type": "source_image",
+  "source_media_ids": ["source_1_media_1"],
   "visual_description": "Chủ thể, bối cảnh, bố cục và lớp chiều sâu",
   "subject_motion": "Chủ thể đang làm gì",
   "camera_motion": "Chuyển động camera cụ thể",
@@ -149,7 +215,7 @@ SHOT LIST BẮT BUỘC
   "voice_over": "Câu lời dẫn tương ứng",
   "audio_cues": ["music cue", "SFX cue"],
   "claim_ids": ["claim_1"],
-  "asset_rights": "original | licensed | generated",
+  "asset_rights": "user_confirmed | licensed | generated | reference_only",
   "ai_disclosure": false
 }}
 ```
@@ -161,8 +227,10 @@ NGUYÊN TẮC NỘI DUNG
 3. Không tạo số liệu, phát ngôn, nhân vật, bối cảnh, quan hệ nguyên nhân hoặc trích dẫn mới.
 4. Không sao chép nguyên văn bài báo thành toàn bộ voice-over.
 5. Không dùng dấu ngoặc kép nếu câu chữ không phải trích dẫn nguyên văn trong evidence.
-6. Không dùng ảnh, video, giọng nói hoặc âm nhạc nếu chưa rõ quyền sử dụng.
-7. Ưu tiên hình ảnh tự tạo, đồ họa nguyên bản hoặc tài nguyên được cấp phép.
+6. Mọi asset phải tuân theo VISUAL ASSET POLICY và trạng thái `source_media_rights_confirmed`;
+   sự tồn tại của URL ảnh trong bài không tự động đồng nghĩa có quyền tái sử dụng.
+7. Ưu tiên ảnh nguồn khi được phép, sau đó footage/ảnh photorealistic nguyên bản; không mặc định
+   chuyển chủ đề có người thật thành infographic trừu tượng.
 8. Cảnh AI mô phỏng sự kiện có thật phải hiển thị “Hình ảnh minh họa bằng AI”.
 9. Không trình bày hình AI như footage thật và không clone giọng người khác.
 10. Nếu `requires_human_review=true`, tạo artifact nhưng ghi rõ chưa được phép xuất bản.
@@ -173,7 +241,8 @@ QUY TRÌNH THỰC HIỆN
 2. Viết `creative-treatment.md`: câu hỏi trung tâm, narrative arc, visual motif, palette,
    typography, voice casting, music arc và nguyên tắc transition.
 3. Audit VIDEO_BRIEF với SOURCE_PACKAGE; sau đó viết lại script và tạo shot-level storyboard.
-4. Tạo asset manifest có nguồn gốc/quyền sử dụng cho từng hình, clip, font, nhạc và giọng.
+4. Tạo asset manifest có nguồn gốc/quyền sử dụng cho từng hình, clip, font, nhạc và giọng. Với
+   source media phải lưu `source_media_id`, URL, credit, rights basis và file hash.
 5. Sản xuất thử 6-8 giây đầu thành `_render/hook-preview.mp4`. Tự xem lại preview hoặc contact
    sheet; sửa nếu hook chậm, giống slide, thiếu hình minh họa hoặc chữ quá nhiều.
 6. Chỉ sau khi hook preview đạt chuẩn mới sản xuất toàn bộ timeline, voice, sound design và
@@ -196,6 +265,7 @@ Lưu dưới `outputs/{package_id}/`:
 - `sources.md`
 - `platform-copy.json`
 - `qa-report.md`
+{template_artifacts}
 
 `platform-copy.json` phải chứa ba tiêu đề, caption, hashtag có chọn lọc, CTA và yêu cầu gắn nhãn
 AI cho từng nền tảng. `qa-report.md` phải báo riêng factual QA, visual-motion QA, voice/audio QA,

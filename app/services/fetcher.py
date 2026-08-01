@@ -32,7 +32,10 @@ class SecureSourceFetcher:
         resolver: Resolver | None = None,
     ) -> None:
         self.settings = settings
-        self.extractor = ArticleExtractor(settings.max_source_chars)
+        self.extractor = ArticleExtractor(
+            settings.max_source_chars,
+            settings.max_media_assets_per_source,
+        )
         self._owns_client = client is None
         self.client = client or httpx.AsyncClient(
             timeout=httpx.Timeout(settings.request_timeout_seconds),
@@ -83,7 +86,8 @@ class SecureSourceFetcher:
                     body = await self._read_bounded(response)
                     encoding = response.encoding or "utf-8"
                     html = body.decode(encoding, errors="replace")
-                    return self.extractor.from_html(source_id, current_url, html)
+                    document = self.extractor.from_html(source_id, current_url, html)
+                    return await self._filter_safe_media(document)
             except httpx.TimeoutException as exc:
                 raise SourceFetchError(f"Hết thời gian tải nguồn: {current_url}") from exc
             except httpx.HTTPError as exc:
@@ -142,6 +146,24 @@ class SecureSourceFetcher:
                 raise SourceFetchError("Nguồn vượt quá giới hạn kích thước")
             chunks.append(chunk)
         return b"".join(chunks)
+
+    async def _filter_safe_media(self, document: SourceDocument) -> SourceDocument:
+        safe_assets = []
+        validation_cache: dict[tuple[str, str, int | None], bool] = {}
+        for asset in document.media_assets:
+            parsed = urlsplit(str(asset.url))
+            origin = (parsed.scheme, parsed.hostname or "", parsed.port)
+            is_safe = validation_cache.get(origin)
+            if is_safe is None:
+                try:
+                    await self.validate_public_url(str(asset.url))
+                    is_safe = True
+                except SourceValidationError:
+                    is_safe = False
+                validation_cache[origin] = is_safe
+            if is_safe:
+                safe_assets.append(asset)
+        return document.model_copy(update={"media_assets": safe_assets})
 
     @staticmethod
     async def _resolve_host(host: str) -> Sequence[str]:
