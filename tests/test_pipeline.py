@@ -75,6 +75,8 @@ async def test_pipeline_generates_a_complete_package() -> None:
     assert "Không đề xuất slide tĩnh" in creative_system_prompt
     assert "CTA tối đa bốn giây" in creative_system_prompt
     assert "source-first" in creative_system_prompt
+    assert "tối đa hai họ transition" in creative_system_prompt
+    assert "vị trí chủ thể" in creative_system_prompt
 
 
 def test_sanitize_video_brief_uses_actual_timeline_end_when_model_is_inconsistent() -> None:

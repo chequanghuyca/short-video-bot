@@ -108,7 +108,7 @@ Với Facebook hoặc trang không tải được, copy phần nội dung đư�
 
 Response gồm:
 
-- `prompt_version`: phiên bản contract prompt; bản source-first hiện tại là `2.2`.
+- `prompt_version`: phiên bản contract prompt; bản audio/continuity hiện tại là `2.3`.
 - `template_preset`: preset production đã dùng để tạo brief và prompt.
 - `sources`: metadata, hash, excerpt và `media_assets` đã qua URL safety validation.
 - `claims`: claim status, source IDs và evidence.

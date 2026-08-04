@@ -45,6 +45,8 @@
 - [x] **OUT-07**: Prompt hỗ trợ preset news media showcase với card motion và HTML renderer contract.
 - [x] **OUT-08**: Prompt ưu tiên source media hoặc photorealistic human-first theo policy và map
   media ID vào scene/storyboard.
+- [x] **OUT-09**: Prompt bắt buộc voice/audio preflight, không giao silent/music-only video
+  như kết quả hoàn chỉnh và khóa motion system theo template đã chọn.
 
 ### Quality
 
@@ -58,6 +60,8 @@
 - [x] **QLTY-07**: Studio có validation, loading/error/result state, copy/download và responsive QA.
 - [x] **QLTY-08**: Media nguồn có rights gate; ảnh AI người thật không giả mạo người có tên hoặc
   được trình bày như footage xác thực.
+- [x] **QLTY-09**: Có regression test cho prompt version, audio acceptance gate, template lock,
+  transition families và continuity instruction trong creative pass.
 
 ## v2 Requirements
 
@@ -96,6 +100,7 @@
 | OUT-05..06, QLTY-06 | Phase 4 | Complete |
 | API-05, LLM-07, OUT-07, QLTY-07 | Phase 5 | Complete |
 | SRC-06, OUT-08, QLTY-08 | Phase 6 | Complete |
+| OUT-09, QLTY-09 | Phase 7 | Complete |
 
 **Coverage:**
 - v1 requirements: 34 total

@@ -171,3 +171,31 @@ Verification:
 - Ruff format/lint pass; 32 tests pass; compileall pass.
 - Browser QA desktop/mobile không horizontal overflow hoặc console error.
 - Media parser, unsafe media origin, prompt rights policy và scene media sanitizer đều pass.
+
+## Audio Delivery and Motion Continuity (Prompt v2.3) — 2026-08-04
+
+- `app/services/prompt_builder.py`: bắt buộc voice/audio preflight trước full render, tách
+  audio stems, duck music và verify stream/loudness/silence; không chấp nhận silent hoặc
+  music-only video là deliverable hoàn chỉnh.
+- `app/services/prompt_builder.py`: khóa Cinematic Editorial về design system, bốn layout
+  primitive và tối đa hai họ transition; thêm frame-based timeline, easing, overlap và
+  transition-check preview để ngăn motion nhảy.
+- `app/services/pipeline.py`: creative brief phải giữ camera/subject continuity và không trộn
+  nhiều họ transition ngẫu nhiên ngay từ LLM pass.
+- `app/models.py`: nâng `prompt_version` lên `2.3`.
+- `tests/test_prompt_builder.py`, `tests/test_pipeline.py`, `tests/test_models.py`,
+  `tests/test_api.py`: regression cho audio gate, template lock, motion continuity và version.
+- Screen/API route không đổi; hành vi thay đổi nằm trong `codex_prompt` trả về từ
+  `POST /v1/prompt-packages`.
+- Không thêm dependency, không đổi architecture, không commit/push.
+
+Verification:
+
+```bash
+.venv/bin/ruff format --check app tests
+.venv/bin/ruff check app tests
+.venv/bin/pytest -q
+.venv/bin/python -m compileall -q app tests
+```
+
+- Ruff format/lint pass; 34 tests pass; compileall pass.

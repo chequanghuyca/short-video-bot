@@ -50,11 +50,17 @@ def _template_contract(template_preset: TemplatePreset) -> str:
   layout/logo của tòa soạn và không trình bày ảnh AI như ảnh báo chí xác thực."""
     return """CINEMATIC EDITORIAL EXPLAINER
 
+- Preset này là design contract bắt buộc, không phải gợi ý. Giữ cùng một hệ lưới, palette,
+  typography, bo góc, shadow, treatment hình ảnh và safe area từ frame đầu đến frame cuối.
 - Hình ảnh là lớp kể chuyện chính; dùng shot đa dạng, chiều sâu 2.5D, camera motion và visual motif
   xuyên suốt. Scene là story beat, không phải một slide chữ.
 - Ưu tiên hình minh họa nguyên bản, motion graphics, map/diagram và data visualization tích hợp
   vào bối cảnh. Kinetic type chỉ nhấn 3-7 từ quan trọng.
-- Mỗi transition phải nối bằng vật thể, hình khối, màu, hướng chuyển động hoặc quan hệ ý nghĩa."""
+- Chỉ dùng bốn layout primitive: full-bleed hero, evidence split, data focus và closing card.
+  Có thể biến tấu bố cục bên trong nhưng không tự sinh một template mới cho từng story beat.
+- Chọn tối đa hai họ transition cho toàn video, ngoài hard cut có chủ ý. Mỗi transition
+  phải nối bằng vật thể, hình khối, màu hoặc cùng hướng chuyển động; không trộn whip,
+  push, zoom, dissolve và wipe ngẫu nhiên giữa các shot."""
 
 
 def build_codex_prompt(
@@ -116,7 +122,8 @@ CHUẨN SÁNG TẠO BẮT BUỘC — {production_style}
 3. Trung bình mỗi shot 1,5-3,5 giây. Không để khung hình tĩnh quá 1,5 giây nếu không có chủ ý
    tạo điểm dừng cảm xúc. Không mở đầu bằng màn hình đen.
 4. Mỗi shot phải có ít nhất một chuyển động có ý nghĩa: hành động của chủ thể, camera, parallax,
-   ánh sáng, dữ liệu hoặc typography. Zoom/fade lặp lại không được tính là ngôn ngữ chuyển động.
+   ánh sáng, dữ liệu hoặc typography. Chỉ một lớp chính chuyển động tại một thời điểm; zoom/fade
+   lặp lại không được tính là ngôn ngữ chuyển động.
 5. Chọn một visual motif xuyên suốt, ví dụ vật thể, đường nét, màu hoặc hướng chuyển động. Mỗi
    transition phải nối bằng vật thể, hình khối, màu, hướng hoặc quan hệ ý nghĩa từ shot trước.
 6. Hình ảnh là lớp kể chuyện chính; kinetic type chỉ nhấn 3-7 từ quan trọng. Không dùng bảng chữ
@@ -170,16 +177,37 @@ THÔNG SỐ SẢN XUẤT
 VOICE-OVER VÀ SOUND DESIGN
 
 - Chỉ dẫn giọng: {request.brand.voice_style}.
+- Voice-over là thành phần bắt buộc của video, không phải enhancement tùy chọn. Trước khi
+  render hình toàn timeline, phải preflight một câu tiếng Việt bằng voice engine thực tế và nghe
+  kiểm tra file đầu ra. Không tự ý khóa vào một provider hay tên giọng mà request không yêu cầu.
 - Viết lại lời dẫn theo khẩu ngữ: câu ngắn, có nhịp căng-thả, ngắt trước số liệu và nhấn vào các
   tương phản; tránh đọc tiêu đề, ngày tháng và claim theo cùng một cao độ.
 - Tạo voice theo từng story beat để có thể chỉnh pacing. Kiểm tra phát âm tên riêng và lập
   pronunciation notes trong `script.md`.
-- Không dùng macOS `say`, eSpeak hoặc giọng hệ thống robot làm voice cuối. Chỉ được dùng chúng
-  cho animatic nội bộ. Nếu không có giọng người hoặc neural TTS đủ tự nhiên và có quyền sử dụng,
-  không được gọi bản có voice placeholder là `master.mp4`; ghi rõ blocker trong QA report.
+- Ưu tiên giọng người hoặc neural TTS tự nhiên có quyền sử dụng. Không dùng macOS `say`,
+  eSpeak hoặc giọng hệ thống robot cho `master.mp4`. Nếu chưa có production voice, có thể dùng
+  giọng hệ thống chỉ để xuất `review-draft.mp4` có tiếng và phải gắn nhãn DRAFT; không được
+  dùng nhạc-only hoặc video im lặng làm deliverable chính. Nếu không có bất kỳ voice engine nào,
+  dừng trước full render và ghi rõ blocker thay vì tạo một video không giọng.
 - Nhạc nền phải có diễn biến theo câu chuyện và luôn thấp hơn lời đọc. SFX chỉ dùng để nhấn hành
   động hoặc transition, không chèn dày đặc. Mục tiêu final mix khoảng -16 LUFS, true peak
   <= -1,5 dBTP.
+- Lưu stem voice, music, SFX và final mix riêng trong `_render/audio/`. Voice phải có mặt trong
+  final mix; nhạc phải duck dưới voice, không được ghi đè hoặc map nhầm audio stream khi encode.
+- Chạy `silencedetect` trên riêng voice stem và xác nhận duration/non-zero samples trước
+  khi mix. Một final mix có nhạc nhưng voice stem rỗng vẫn là lỗi blocking.
+
+HỆ CHUYỂN ĐỘNG VÀ CONTINUITY
+
+- Audit lại các transition trong VIDEO_BRIEF và chuẩn hóa về tối đa hai họ transition đã chọn
+  trong `creative-treatment.md`. Không làm theo chuỗi whip pan → push → dissolve → wipe ngẫu nhiên.
+- Mọi animation phải tính từ frame index hoặc absolute timeline, clamp progress trong 0..1 và
+  dùng easing nhất quán. Không dùng state tích lũy theo lần render hoặc reset transform
+  giữa hai frame.
+- Transition có thời lượng 6-12 frame, render đồng thời outgoing/incoming shot trong khoảng
+  overlap. Không chèn frame đen, không nhảy scale/position và không đổi hướng camera vô cớ.
+- Tạo transition-check preview gồm 0,5 giây trước/sau mỗi điểm nối. Xem lại ở tốc độ
+  thực; nếu chủ thể, crop, text hoặc camera bị giật thì phải sửa trước full render.
 
 TÀI SẢN HÌNH ẢNH VÀ CHUYỂN ĐỘNG
 
@@ -194,7 +222,9 @@ TÀI SẢN HÌNH ẢNH VÀ CHUYỂN ĐỘNG
 
 SHOT LIST BẮT BUỘC
 
-`storyboard.json` phải chứa `shots`. Mỗi shot tối thiểu có:
+`storyboard.json` phải chứa `template_preset`, `motion_system` và `shots`. `template_preset`
+phải đúng `{request.template_preset.value}`; `motion_system` ghi layout primitives, hai họ
+transition, hướng chuyển động chính, easing và thời lượng transition. Mỗi shot tối thiểu có:
 `asset_type` chỉ dùng một trong `source_image`, `licensed_footage`, `generated_photoreal`,
 `editorial_illustration`, `motion_graphics`, `data_visualization`, `map_or_diagram` hoặc
 `brand_card`.
@@ -211,6 +241,7 @@ SHOT LIST BẮT BUỘC
   "subject_motion": "Chủ thể đang làm gì",
   "camera_motion": "Chuyển động camera cụ thể",
   "transition_to_next": "Vật thể/hình khối/hướng chuyển động nối sang shot sau",
+  "transition_duration_frames": 8,
   "overlay_text": "Tối đa 3-7 từ",
   "voice_over": "Câu lời dẫn tương ứng",
   "audio_cues": ["music cue", "SFX cue"],
@@ -237,7 +268,8 @@ NGUYÊN TẮC NỘI DUNG
 
 QUY TRÌNH THỰC HIỆN
 
-1. Kiểm tra workspace, công cụ, tài nguyên và file hiện có trước khi sửa hoặc cài đặt gì.
+1. Kiểm tra workspace, công cụ, tài nguyên và file hiện có trước khi sửa hoặc cài đặt gì;
+   preflight voice engine và audio encode ngay ở bước này.
 2. Viết `creative-treatment.md`: câu hỏi trung tâm, narrative arc, visual motif, palette,
    typography, voice casting, music arc và nguyên tắc transition.
 3. Audit VIDEO_BRIEF với SOURCE_PACKAGE; sau đó viết lại script và tạo shot-level storyboard.
@@ -245,9 +277,11 @@ QUY TRÌNH THỰC HIỆN
    source media phải lưu `source_media_id`, URL, credit, rights basis và file hash.
 5. Sản xuất thử 6-8 giây đầu thành `_render/hook-preview.mp4`. Tự xem lại preview hoặc contact
    sheet; sửa nếu hook chậm, giống slide, thiếu hình minh họa hoặc chữ quá nhiều.
-6. Chỉ sau khi hook preview đạt chuẩn mới sản xuất toàn bộ timeline, voice, sound design và
-   subtitle.
-7. Render video rồi kiểm tra duration, resolution, codec, audio, caption, frame lỗi và safe area.
+6. Chỉ sau khi hook preview có giọng và hình đạt chuẩn mới sản xuất toàn bộ timeline,
+   voice, sound design và subtitle.
+7. Render video rồi dùng `ffprobe` xác nhận có audio stream AAC 48 kHz, duration khớp video;
+   dùng `silencedetect` và nghe spot-check đầu/giữa/cuối để xác nhận voice thật sự có
+   trong mix. Sau đó kiểm tra resolution, codec, caption, frame lỗi và safe area.
 8. Xuất contact sheet đại diện cho toàn video. Nếu hai frame liên tiếp trông như cùng một slide chỉ
    đổi chữ, phải sửa trước khi hoàn tất.
 9. Kiểm tra lần cuối về dữ kiện, bản quyền, AI disclosure, tính nguyên bản và sự liên tục hình ảnh.
@@ -256,7 +290,8 @@ QUY TRÌNH THỰC HIỆN
 
 Lưu dưới `outputs/{package_id}/`:
 
-- `master.mp4`
+- `master.mp4` có production voice; nếu chưa có production voice thì thay bằng
+  `review-draft.mp4` có fallback voice và nhãn DRAFT
 - `creative-treatment.md`
 - `script.md`
 - `storyboard.json`
@@ -269,7 +304,10 @@ Lưu dưới `outputs/{package_id}/`:
 
 `platform-copy.json` phải chứa ba tiêu đề, caption, hashtag có chọn lọc, CTA và yêu cầu gắn nhãn
 AI cho từng nền tảng. `qa-report.md` phải báo riêng factual QA, visual-motion QA, voice/audio QA,
-rights QA và technical QA. Nếu không thể tạo `master.mp4` đạt chuẩn, không được tuyên bố đã hoàn
-thành hoặc đổi tên preview thành master; ghi chính xác công cụ/tài nguyên còn thiếu và vẫn tạo các
-artifact còn lại.
+rights QA và technical QA. Voice/audio QA phải ghi voice engine, file stem, audio stream,
+sample rate, loudness, true peak, kết quả silencedetect và spot-check. Nếu không thể tạo
+`master.mp4` đạt chuẩn, không được tuyên bố đã hoàn thành hoặc đổi tên preview thành master;
+ghi chính xác công cụ/tài nguyên còn thiếu. Deliverable xem chính phải là `master.mp4` có
+production voice hoặc `review-draft.mp4` có fallback voice và nhãn DRAFT; không giao video im lặng
+hoặc music-only như kết quả hoàn chỉnh.
 """

@@ -5,7 +5,7 @@
 See: `.planning/PROJECT.md` (updated 2026-07-31)
 
 **Core value:** Biến nguồn công khai thành prompt dựng video có căn cứ, nguyên bản và ổn định cho Codex.  
-**Current focus:** Cinematic production prompt v2 implemented and regression-tested.
+**Current focus:** Audio delivery and motion continuity contract v2.3 implemented and tested.
 
 ## Progress
 
@@ -17,6 +17,7 @@ See: `.planning/PROJECT.md` (updated 2026-07-31)
 | 4. Cinematic production prompt v2 | Complete | 100% |
 | 5. Short Video Studio and prompt presets v2.1 | Complete | 100% |
 | 6. Source media and human-first prompt v2.2 | Complete | 100% |
+| 7. Audio delivery and motion continuity prompt v2.3 | Complete | 100% |
 
 ## Delivered Behavior
 
@@ -47,12 +48,17 @@ See: `.planning/PROJECT.md` (updated 2026-07-31)
   nhận quyền dùng ảnh nguồn.
 - Prompt cấm generic infographic làm key visual khi story cần người thật; generated photoreal bắt
   buộc dùng image tool cho bitmap và gắn AI disclosure, không giả mạo người có tên.
+- Prompt v2.3 preflight voice/audio trước full render; master bắt buộc có production voice.
+- Khi chưa có production voice, chỉ được giao `review-draft.mp4` có fallback voice và
+  nhãn DRAFT; không giao silent/music-only video như kết quả hoàn chỉnh.
+- Cinematic preset giữ design system xuyên suốt, bốn layout primitive, tối đa hai họ
+  transition và frame-based timeline có easing/overlap nhất quán.
 
 ## Verification Snapshot
 
 - Ruff format: pass.
 - Ruff lint: pass.
-- Pytest/prompt v2.2 regression suite: 32 passed.
+- Pytest/prompt v2.3 regression suite: 34 passed.
 - Python compileall: pass.
 - Guide HTTP smoke: 200, `text/html; charset=utf-8`; anchors và liên kết nội bộ hợp lệ.
 - Guide browser QA: desktop 1280px và mobile 390px không tràn ngang; không có lỗi console.
@@ -78,6 +84,8 @@ See: `.planning/PROJECT.md` (updated 2026-07-31)
 - Cần người vận hành duyệt nội dung nhạy cảm trước publish.
 - Package `pkg_996c171218f2` cần Vbee credential/audio Ngọc Huyền và human review bản tin mới nhất
   trước khi có thể tạo master hoặc publish.
+- Contract chỉ điều phối bước Codex production; API này không trực tiếp cung cấp TTS hay
+  render video, nên production voice vẫn phụ thuộc tài nguyên trong workspace chạy prompt.
 - Ảnh công khai vẫn có thể bị giới hạn bản quyền; người dùng phải xác nhận license/permission trước
   khi bật direct source-media reuse.
 
@@ -87,4 +95,4 @@ Nhập một nguồn thật vào Studio với `news_media_showcase` + `source_fi
 nguồn/quyền sử dụng rồi chạy prompt bằng Codex và duyệt hook preview human-first.
 
 ---
-*Last updated: 2026-08-01 after source-media and human-first visual implementation*
+*Last updated: 2026-08-04 after audio delivery and motion continuity contract v2.3*

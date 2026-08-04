@@ -223,7 +223,7 @@ class PromptPackageResponse(StrictModel):
     id: str
     status: Literal["ready"] = "ready"
     schema_version: str = "1.0"
-    prompt_version: str = "2.2"
+    prompt_version: str = "2.3"
     model: str
     template_preset: TemplatePreset
     visual_asset_policy: VisualAssetPolicy

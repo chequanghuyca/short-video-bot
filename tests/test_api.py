@@ -86,7 +86,7 @@ async def test_generate_returns_prompt_package() -> None:
 
     assert response.status_code == 201
     assert response.json()["id"] == "pkg_test123456"
-    assert response.json()["prompt_version"] == "2.2"
+    assert response.json()["prompt_version"] == "2.3"
     request = fake_pipeline.generate.call_args.args[0]
     fake_pipeline.generate.assert_awaited_once_with(request, openrouter_api_key=None)
 

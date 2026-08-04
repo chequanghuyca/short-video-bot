@@ -5,6 +5,7 @@ from app.models import (
     Claim,
     ClaimStatus,
     PromptPackageRequest,
+    PromptPackageResponse,
     TemplatePreset,
     VisualAssetPolicy,
 )
@@ -46,3 +47,7 @@ def test_supported_claim_requires_evidence() -> None:
             text="Một claim không có nguồn.",
             status=ClaimStatus.SUPPORTED,
         )
+
+
+def test_prompt_package_uses_audio_continuity_contract_version() -> None:
+    assert PromptPackageResponse.model_fields["prompt_version"].default == "2.3"

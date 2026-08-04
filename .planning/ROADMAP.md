@@ -91,6 +91,23 @@ infographic trừu tượng không liên quan.
 
 **Requirements:** SRC-06, OUT-08, QLTY-08
 
+## Phase 7 — Audio delivery and motion continuity contract
+
+**Status:** Complete
+
+**Goal:** Không giao video im lặng/music-only như bản hoàn chỉnh và giữ template/motion ổn
+định qua các shot thay vì chuyển cảnh nhảy ngẫu nhiên.
+
+**Deliverables:**
+- Voice/audio preflight trước full render, audio stems và acceptance gate bằng
+  `ffprobe`/`silencedetect`/spot-check.
+- Production voice cho master; fallback voice chỉ dùng cho `review-draft.mp4` có nhãn DRAFT.
+- Cinematic template khóa design system, bốn layout primitive và tối đa hai họ transition.
+- Frame-based timeline, easing/overlap rules và transition-check preview cho các điểm nối.
+- Regression tests cho contract v2.3 và creative-pass continuity instruction.
+
+**Requirements:** OUT-09, QLTY-09
+
 ## Deferred
 
 - Persistent async job queue.

@@ -26,6 +26,13 @@ def test_prompt_contains_guardrails_and_deliverables() -> None:
     assert "Không dùng macOS `say`" in prompt
     assert '"transition_to_next"' in prompt
     assert "asset-manifest.json" in prompt
+    assert "preflight một câu tiếng Việt" in prompt
+    assert "`review-draft.mp4` có tiếng" in prompt
+    assert "không giao video im lặng" in prompt
+    assert "`silencedetect`" in prompt
+    assert "tối đa hai họ transition" in prompt
+    assert '"transition_duration_frames"' in prompt
+    assert "`motion_system`" in prompt
 
 
 def test_prompt_calculates_shot_density_from_requested_duration() -> None:
@@ -43,6 +50,27 @@ def test_prompt_calculates_shot_density_from_requested_duration() -> None:
 
     assert "khoảng 20-27 shot" in prompt
     assert "Thời lượng mục tiêu: 60 giây" in prompt
+
+
+def test_cinematic_prompt_locks_template_and_audio_acceptance_gate() -> None:
+    request = PromptPackageRequest(
+        manual_text="Nội dung hợp lệ " * 20,
+        template_preset="cinematic_editorial",
+    )
+    prompt = build_codex_prompt(
+        package_id="pkg_cinematic",
+        request=request,
+        sources=[make_source_summary()],
+        evidence=make_evidence(),
+        video_brief=make_video_brief(),
+    )
+
+    assert "Preset này là design contract bắt buộc" in prompt
+    assert "Chỉ dùng bốn layout primitive" in prompt
+    assert "whip pan → push → dissolve → wipe" in prompt
+    assert "absolute timeline" in prompt
+    assert "Voice-over là thành phần bắt buộc" in prompt
+    assert "Voice phải có mặt trong" in prompt
 
 
 def test_news_media_showcase_prompt_uses_html_renderer_contract() -> None:
